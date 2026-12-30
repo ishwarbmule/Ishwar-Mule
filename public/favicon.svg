@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="IM monogram">
+  <style>
+    .bg { fill: #111111; }
+    .fg { fill: #FFFFFF; }
+    .frame { stroke: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #FFFFFF; }
+      .fg { fill: #111111; }
+      .frame { stroke: #111111; }
+    }
+  </style>
+  <rect class="bg" x="0" y="0" width="64" height="64" rx="4" />
+  <!-- Hairline drafting inner frame -->
+  <rect class="frame" x="6" y="6" width="52" height="52" fill="none" stroke-width="1.5" stroke-opacity="0.35" />
+  <!-- Corner registration ticks -->
+  <path class="frame" d="M6 15V6H15 M49 6H58V15 M58 49V58H49 M15 58H6V49" fill="none" stroke-width="2.2" />
+  <!-- Top-right datum notch -->
+  <rect class="fg" x="50" y="10" width="4" height="4" />
+  <!-- Architectural IM Monogram -->
+  <!-- I pillar with subtle drafting caps -->
+  <path class="fg" d="M13 19H23.5V23.2H20.3V40.8H23.5V45H13V40.8H16.2V23.2H13V19Z" />
+  <!-- Geometric M with sharp CAD valley -->
+  <path class="fg" d="M27.5 45V19H33L39.2 31.8L45.4 19H50.9V45H46.2V27.6L40.6 39.2H37.8L32.2 27.6V45H27.5Z" />
+</svg>

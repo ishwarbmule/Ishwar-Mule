@@ -1,0 +1,23 @@
+{
+  "name": "Ishwar B. Mule | Digital Marketing & Product Engineering",
+  "short_name": "IM · Ishwar",
+  "description": "Portfolio, resume specification, case studies, blog, and engineering notes by Ishwar B. Mule.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

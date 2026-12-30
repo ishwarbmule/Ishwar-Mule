@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PROFILE, type ProductSpecId } from '@/src/lib/resume-data';
+import { buildDocumentTitle, parseRoute } from '@/src/lib/router';
+import { getBlogPostBySlug, getCaseStudyBySlug } from '@/src/lib/site-content';
 import { TitleBlock } from '@/src/components/TitleBlock';
 import { ResumeSheetView } from '@/src/components/ResumeSheetView';
 import { BlueprintSheets } from '@/src/components/BlueprintSheets';
@@ -7,9 +9,19 @@ import { WebPortfolioView } from '@/src/components/WebPortfolioView';
 import { ProductSpecDialog } from '@/src/components/ProductSpecDialog';
 import { PrintResumeDocument } from '@/src/components/PrintResumeDocument';
 import { HomepageV1A4 } from '@/src/components/HomepageV1A4';
-import { DownloadPdfButton } from '@/src/components/DownloadPdfButton';
 import { VariantSwitcher, type HomeVariant } from '@/src/components/VariantSwitcher';
+import { SiteHeader } from '@/src/components/SiteHeader';
+import { SiteFooter } from '@/src/components/SiteFooter';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/src/components/ui/tabs';
+import { PortfolioPage } from '@/src/pages/PortfolioPage';
+import { CaseStudiesPage } from '@/src/pages/CaseStudiesPage';
+import { CaseStudyDetailPage } from '@/src/pages/CaseStudyDetailPage';
+import { BlogPage } from '@/src/pages/BlogPage';
+import { BlogDetailPage } from '@/src/pages/BlogDetailPage';
+import { ContactPage } from '@/src/pages/ContactPage';
+import { PrivacyPolicyPage } from '@/src/pages/PrivacyPolicyPage';
+import { TermsPage } from '@/src/pages/TermsPage';
+import { NotFoundPage } from '@/src/pages/NotFoundPage';
 
 type WorkspaceTab = 'resume' | 'blueprints' | 'portfolio';
 
@@ -34,150 +46,137 @@ function getInitialVariant(): HomeVariant {
 }
 
 export default function App() {
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+  );
   const [homeVariant, setHomeVariant] = useState<HomeVariant>(getInitialVariant);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('resume');
   const [selectedSpec, setSelectedSpec] = useState<ProductSpecId | null>(null);
+
+  const route = useMemo(() => parseRoute(pathname), [pathname]);
 
   useEffect(() => {
     window.localStorage.setItem(VARIANT_STORAGE_KEY, homeVariant);
   }, [homeVariant]);
 
-  const switchVariant = (next: HomeVariant) => {
-    setHomeVariant(next);
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(window.location.pathname);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    let detailTitle: string | undefined;
+    if (route.page === 'case-study-detail') {
+      detailTitle = getCaseStudyBySlug(route.slug)?.shortTitle;
+    } else if (route.page === 'blog-detail') {
+      detailTitle = getBlogPostBySlug(route.slug)?.title;
+    }
+    document.title = buildDocumentTitle(PROFILE.fullName, route, detailTitle);
+  }, [route]);
+
+  const navigate = useCallback((nextPath: string) => {
+    if (typeof window === 'undefined') return;
+    const normalized = nextPath.startsWith('/') ? nextPath : `/${nextPath}`;
+    if (window.location.pathname !== normalized || window.location.search) {
+      window.history.pushState({}, '', normalized);
+    }
+    setPathname(normalized.split('?')[0]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
+
+  const switchVariant = useCallback((next: HomeVariant) => {
+    setHomeVariant(next);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({}, '', next === 'v1-a4' ? '/?home=1a4' : '/');
+      setPathname('/');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const showV1A4 = route.page === 'home' && homeVariant === 'v1-a4';
 
   return (
     <>
       {/* Dedicated exact 2-page A4 monochrome layout for printing & PDF export */}
       <PrintResumeDocument />
 
-      {homeVariant === 'v1-a4' ? (
-        <HomepageV1A4 onSwitchVariant={switchVariant} />
+      {showV1A4 ? (
+        <HomepageV1A4
+          route={route}
+          onNavigate={navigate}
+          onSwitchVariant={switchVariant}
+        />
       ) : (
         <div className="no-print min-h-screen bg-white text-[#111111] flex flex-col">
-          {/* Top Bar Contract: exactly 3 zones (Brand, 4 single-line links, 1 primary action) */}
-          <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#111111]">
-            <div className="max-w-[1220px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
-              <a
-                href="#summary"
-                onClick={() => setActiveTab('resume')}
-                className="font-mono text-sm font-semibold tracking-tight text-[#111111] whitespace-nowrap shrink-0"
-              >
-                {PROFILE.fullName.toUpperCase()}
-              </a>
+          <SiteHeader route={route} onNavigate={navigate} />
 
-              <nav
-                aria-label="Primary sections"
-                className="hidden md:flex items-center gap-6 text-xs font-medium text-[#525252]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('resume')}
-                  className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    activeTab === 'resume'
-                      ? 'text-[#111111] underline underline-offset-4'
-                      : 'hover:text-[#111111]'
-                  }`}
-                >
-                  Resume
-                </button>
-                <a
-                  href="#experience"
-                  onClick={() => setActiveTab('resume')}
-                  className="whitespace-nowrap shrink-0 hover:text-[#111111] transition-colors"
-                >
-                  Experience
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('blueprints')}
-                  className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    activeTab === 'blueprints'
-                      ? 'text-[#111111] underline underline-offset-4'
-                      : 'hover:text-[#111111]'
-                  }`}
-                >
-                  Blueprints
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('portfolio')}
-                  className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    activeTab === 'portfolio'
-                      ? 'text-[#111111] underline underline-offset-4'
-                      : 'hover:text-[#111111]'
-                  }`}
-                >
-                  Web Builds
-                </button>
-              </nav>
-
-              <DownloadPdfButton variant="v1" size="sm" />
-            </div>
-          </header>
-
-          {/* Main Sheet Container */}
           <main className="flex-1 max-w-[1220px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-            <TitleBlock />
+            {route.page === 'home' && (
+              <>
+                <TitleBlock />
 
-            <Tabs
-              value={activeTab}
-              onValueChange={(value) => setActiveTab(value as WorkspaceTab)}
-              className="w-full"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <TabsList aria-label="Resume view switch">
-                  <TabsTrigger value="resume">Resume Sheet</TabsTrigger>
-                  <TabsTrigger value="blueprints">System Blueprints</TabsTrigger>
-                  <TabsTrigger value="portfolio">Web Portfolio (6)</TabsTrigger>
-                </TabsList>
+                <Tabs
+                  value={activeTab}
+                  onValueChange={(value) => setActiveTab(value as WorkspaceTab)}
+                  className="w-full"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <TabsList aria-label="Resume view switch">
+                      <TabsTrigger value="resume">Resume Sheet</TabsTrigger>
+                      <TabsTrigger value="blueprints">System Blueprints</TabsTrigger>
+                      <TabsTrigger value="portfolio">Web Portfolio (6)</TabsTrigger>
+                    </TabsList>
 
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="font-mono text-[11px] text-[#666666]">
-                    Scale 1:1 · {PROFILE.revision}
-                  </span>
-                  <VariantSwitcher value="v1" onChange={switchVariant} />
-                </div>
-              </div>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="font-mono text-[11px] text-[#666666]">
+                        Scale 1:1 · {PROFILE.revision}
+                      </span>
+                      <VariantSwitcher value="v1" onChange={switchVariant} />
+                    </div>
+                  </div>
 
-              <TabsContent value="resume">
-                <ResumeSheetView
-                  onOpenSpec={setSelectedSpec}
-                  onJumpToBlueprints={() => setActiveTab('blueprints')}
-                />
-              </TabsContent>
+                  <TabsContent value="resume">
+                    <ResumeSheetView
+                      onOpenSpec={setSelectedSpec}
+                      onJumpToBlueprints={() => setActiveTab('blueprints')}
+                    />
+                  </TabsContent>
 
-              <TabsContent value="blueprints">
-                <BlueprintSheets onOpenSpec={setSelectedSpec} />
-              </TabsContent>
+                  <TabsContent value="blueprints">
+                    <BlueprintSheets onOpenSpec={setSelectedSpec} />
+                  </TabsContent>
 
-              <TabsContent value="portfolio">
-                <WebPortfolioView />
-              </TabsContent>
-            </Tabs>
+                  <TabsContent value="portfolio">
+                    <WebPortfolioView />
+                  </TabsContent>
+                </Tabs>
+              </>
+            )}
+
+            {route.page === 'portfolio' && <PortfolioPage onNavigate={navigate} />}
+            {route.page === 'case-studies' && <CaseStudiesPage onNavigate={navigate} />}
+            {route.page === 'case-study-detail' && (
+              <CaseStudyDetailPage slug={route.slug} onNavigate={navigate} />
+            )}
+            {route.page === 'blog' && <BlogPage onNavigate={navigate} />}
+            {route.page === 'blog-detail' && (
+              <BlogDetailPage slug={route.slug} onNavigate={navigate} />
+            )}
+            {route.page === 'contact' && <ContactPage />}
+            {route.page === 'privacy' && <PrivacyPolicyPage />}
+            {route.page === 'terms' && <TermsPage />}
+            {route.page === 'not-found' && (
+              <NotFoundPage path={route.path} onNavigate={navigate} />
+            )}
           </main>
 
-          {/* Drafting Sheet Footer */}
-          <footer className="border-t border-[#111111] bg-[#fafafa] mt-8">
-            <div className="max-w-[1220px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[11px] text-[#525252]">
-              <span>
-                {PROFILE.periodLabel} · {PROFILE.fullName} · {PROFILE.docNumber}
-              </span>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <button
-                  type="button"
-                  onClick={() => switchVariant('v1-a4')}
-                  className="hover:text-[#111111] underline underline-offset-4 cursor-pointer"
-                >
-                  V1 Copy · A4 (2 Pages)
-                </button>
-                <a href={`mailto:${PROFILE.email}`} className="hover:text-[#111111] hover:underline">
-                  {PROFILE.email}
-                </a>
-              </div>
-            </div>
-          </footer>
+          <SiteFooter
+            onNavigate={navigate}
+            onOpenA4Copy={() => switchVariant('v1-a4')}
+          />
         </div>
       )}
 

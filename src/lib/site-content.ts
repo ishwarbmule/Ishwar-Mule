@@ -1,0 +1,706 @@
+import caseDmkErpImg from '@/src/assets/images/case_dmk_erp_1798638795880.jpg';
+import caseDecpmSiteImg from '@/src/assets/images/case_decpm_site_1798638793042.jpg';
+import caseRajbariHotelImg from '@/src/assets/images/case_rajbari_hotel_1798638798306.jpg';
+import caseCarmaxxStudioImg from '@/src/assets/images/case_carmaxx_studio_1798638793963.jpg';
+import caseKartikiResinImg from '@/src/assets/images/case_kartiki_resin_1798638796467.jpg';
+import blogAiSearchGeoImg from '@/src/assets/images/blog_ai_search_geo_1798638796402.jpg';
+
+export type CaseStudyCategory = 'all' | 'software' | 'web' | 'growth';
+
+export type SpecimenTheme =
+  | 'commerce'
+  | 'institutional'
+  | 'growth'
+  | 'search'
+  | 'database'
+  | 'workflow'
+  | 'automation'
+  | 'newsroom';
+
+export interface MediaAsset {
+  src?: string;
+  alt: string;
+  caption?: string;
+  specimenTheme?: SpecimenTheme;
+  specimenCode?: string;
+  specimenLabel?: string;
+}
+
+export interface CaseStudyRecord {
+  slug: string;
+  code: string;
+  title: string;
+  shortTitle: string;
+  client: string;
+  category: Exclude<CaseStudyCategory, 'all'>;
+  categoryLabel: string;
+  period: string;
+  role: string;
+  liveUrl?: string;
+  secondaryUrl?: string;
+  status: string;
+  summary: string;
+  challenge: string;
+  approach: string[];
+  deliverables: string[];
+  stack: string[];
+  metrics: { label: string; value: string; note?: string }[];
+  outcomes: string[];
+  media: MediaAsset;
+  featured?: boolean;
+  linkedWebBuildId?: string;
+  linkedProductId?: 'dmk-erp' | 'de-cpm' | 'techguild';
+}
+
+export type BlogCategory = 'all' | 'seo-ai' | 'engineering' | 'growth' | 'newsroom';
+
+export interface BlogPostSection {
+  heading: string;
+  paragraphs: string[];
+  bullets?: string[];
+}
+
+export interface BlogPostRecord {
+  slug: string;
+  code: string;
+  title: string;
+  category: Exclude<BlogCategory, 'all'>;
+  categoryLabel: string;
+  publishedDate: string;
+  readTime: string;
+  excerpt: string;
+  media: MediaAsset;
+  keyTakeaways: string[];
+  sections: BlogPostSection[];
+  featured?: boolean;
+}
+
+export const CASE_STUDIES: CaseStudyRecord[] = [
+  {
+    slug: 'dmk-mart-erp',
+    code: 'CS-01',
+    title: 'DMK Mart Custom ERP & Multi-Company Accounting System',
+    shortTitle: 'DMK Mart ERP',
+    client: 'DMK Mart (Private Client)',
+    category: 'software',
+    categoryLabel: 'Software & ERP',
+    period: 'May 2026 to Dec 2026',
+    role: 'Product Architect & AI-Augmented Full-Stack Developer',
+    liveUrl: 'https://b2b.dmkmart.com/',
+    status: 'Production',
+    featured: true,
+    linkedProductId: 'dmk-erp',
+    summary:
+      'A private, GST-compliant, multi-company ERP engineered for Indian wholesale and retail distribution across 46 UI modules, 62 database tables, and 194 API routes.',
+    challenge:
+      'Wholesale distribution operations suffered from split spreadsheets across billing, physical warehouse counts, delivery trip settlements, and accounting ledgers. Manual GST routing and PDF order entry created reconciliation delays and stock drift between book inventory and shelf quantities.',
+    approach: [
+      'Designed a three-way stock truth invariant keeping Product.stockQuantity, WarehouseStock placements, and the append-only InventoryMovement ledger synchronized with automatic drift checks.',
+      'Built dual tax handling supporting GST and Non-GST firm modes with automatic CGST/SGST versus IGST routing, HSN validation, and GSTR-2B reconciliation.',
+      'Implemented a deterministic PDF sales order parser that extracts SKUs, quantities, and unit prices while matching existing customer records by phone or name.',
+      'Migrated 26,142 live production records from PostgreSQL to MySQL with memoized information_schema probes and runtime schema guards for zero-downtime releases.',
+    ],
+    deliverables: [
+      '46 ERP UI modules across sales, purchase, inventory, logistics, and accounting',
+      '62 normalized database tables with Prisma ORM and MySQL/MariaDB runtime guards',
+      '194 REST API endpoints covering POS, B2B billing, PDF parsing, and double-entry ledgers',
+      'Trial Balance, Profit & Loss, Balance Sheet, Day Book, AR/AP aging, and A4 tax invoices with UPI QR',
+      'English, Hindi, and Marathi interface switching locked to IST (+05:30) accounting windows',
+    ],
+    stack: ['Next.js 16', 'TypeScript', 'Prisma ORM', 'MySQL / MariaDB', 'Tailwind CSS 4', 'Zustand', 'TanStack Query'],
+    metrics: [
+      { label: 'Database Tables', value: '62', note: 'Normalized relational schema' },
+      { label: 'API Routes', value: '194', note: 'Protected REST endpoints' },
+      { label: 'UI Modules', value: '46', note: 'Across 4 operational groups' },
+      { label: 'Migrated Records', value: '26,142', note: 'Verified PostgreSQL to MySQL' },
+    ],
+    outcomes: [
+      'Consolidated purchase, billing, delivery logistics, and double-entry finance into one private web platform.',
+      'Eliminated silent inventory mismatches through automated 3-way stock verification and immutable counter-journal reversals.',
+      'Connected directly with the live B2B wholesale store serving 4,700+ SKUs with 5-tier pricing.',
+    ],
+    media: {
+      src: caseDmkErpImg,
+      alt: 'Organized Indian wholesale distribution warehouse with inventory desk and live analytics screen',
+      caption: 'FIG. CS-01 · Wholesale warehouse operations powered by real-time ERP inventory sync',
+    },
+  },
+  {
+    slug: 'de-cpm',
+    code: 'CS-02',
+    title: 'DE-CPM Construction Project Management Platform',
+    shortTitle: 'DE-CPM',
+    client: 'Domain Expansion (Proprietary Product)',
+    category: 'software',
+    categoryLabel: 'Software & SaaS',
+    period: 'May 2026 to Present',
+    role: 'Creator, System Architect & Lead Developer',
+    liveUrl: 'https://cpm-software.vercel.app/',
+    status: '3 Editions',
+    featured: true,
+    linkedProductId: 'de-cpm',
+    linkedWebBuildId: 'site-de-cpm',
+    summary:
+      'Role-scoped construction project management software with 47 admin sections, 9 installable PWA portals, 50+ database models, and 3 commercial editions running from one codebase.',
+    challenge:
+      'Indian construction firms lose margin across five recurring leakage points: unverified labor attendance (hazri), diesel pilferage, duplicate material entry, gaps between POs and vendor payments, and slow executive MIS reporting.',
+    approach: [
+      'Built a 6-stage material-to-money workflow: Request, Vendor Accept, Dispatch with photo and invoice proof, Transit, Pricing-Blind Site Receipt, and Admin Approval auto-posting into Finance.',
+      'Enforced server-edge financial blindness so site engineers, supervisors, and machine operators never receive monetary fields from API responses.',
+      'Engineered signed-claim edition routing using AsyncLocalStorage database switching to ship Live Demo, One-Time License, and Multi-Tenant SaaS editions from a single repository.',
+      'Added per-portal PWA manifests for Android and iOS home screens, automated PowerPoint deck export via pptxgenjs, and an embedded AI assistant named Shiv.',
+    ],
+    deliverables: [
+      '47 admin sections covering daily site logs, BOQ, procurement, billing, tax, and MIS',
+      '9 dedicated role portals with isolated login URLs and installable PWA manifests',
+      '50+ Prisma models and 40+ API route groups supporting GST and Non-GST company modes',
+      'Automated PowerPoint progress report generator using 5 project templates',
+      'Public product, feature, and pricing site deployed on Vercel',
+    ],
+    stack: ['Next.js 16', 'TypeScript 5', 'Prisma ORM', 'SQLite / Neon Postgres', 'Tailwind CSS 4', 'Recharts', 'pptxgenjs'],
+    metrics: [
+      { label: 'Admin Sections', value: '47', note: 'Site ops to tax compliance' },
+      { label: 'Role Portals', value: '9', note: 'Per-portal Android/iOS PWA' },
+      { label: 'Prisma Models', value: '50+', note: 'Isolated per firm and project' },
+      { label: 'Commercial Editions', value: '3', note: 'Single shared codebase' },
+    ],
+    outcomes: [
+      'Unifies material receipts, machinery fuel logs, labor hazri, RA bills, and government file movement under one role-scoped system.',
+      'Reduces cross-department leakage with photo-verified dispatches and pricing-blind site confirmations.',
+      'Enables fast client onboarding across demo, perpetual license, and subscription cloud models.',
+    ],
+    media: {
+      src: caseDecpmSiteImg,
+      alt: 'Commercial construction site at golden hour with structural steel frame, blueprints, and tablet',
+      caption: 'FIG. CS-02 · Site operations, material verification, and role-based mobile workflows',
+    },
+  },
+  {
+    slug: 'b2b-dmk-mart',
+    code: 'CS-03',
+    title: 'B2B DMK Mart Wholesale E-Commerce Storefront',
+    shortTitle: 'B2B DMK Mart',
+    client: 'DMK Mart',
+    category: 'web',
+    categoryLabel: 'Web Build & Commerce',
+    period: 'May 2026 to Dec 2026',
+    role: 'Full-Stack Web Developer & ERP Integration',
+    liveUrl: 'https://b2b.dmkmart.com/',
+    status: 'Live Site',
+    linkedWebBuildId: 'site-dmk-b2b',
+    summary:
+      'High-volume wholesale B2B ordering platform integrated directly with the DMK Mart ERP, serving 4,700+ products with 5-tier pricing and doorstep delivery scheduling.',
+    challenge:
+      'Retail shopkeepers previously submitted wholesale orders over phone calls and ad-hoc WhatsApp images, causing SKU confusion, outdated pricing quotes, and heavy back-office order entry.',
+    approach: [
+      'Connected storefront catalog, stock availability, and 5-tier customer pricing directly to the central MySQL ERP database.',
+      'Structured fast category browsing, pack-size clarity, and bulk repeat ordering tuned for mobile-first Indian shopkeepers.',
+      'Streamlined checkout straight into the ERP unassigned order queue for immediate trip planning and dispatch settlement.',
+    ],
+    deliverables: [
+      'Live B2B ordering storefront supporting 4,700+ wholesale SKUs',
+      'Dynamic 5-tier pricing rules synced from ERP master tables',
+      'Mobile-responsive catalog search and cart flow',
+      'Direct order injection into ERP billing and delivery trip planner',
+    ],
+    stack: ['Next.js 16', 'TypeScript', 'Prisma ORM', 'MySQL', 'Tailwind CSS 4'],
+    metrics: [
+      { label: 'Catalog Scale', value: '4,700+', note: 'Active wholesale SKUs' },
+      { label: 'Pricing Tiers', value: '5', note: 'Customer-specific rate cards' },
+      { label: 'Sync Model', value: 'Direct', note: 'Connected to ERP database' },
+      { label: 'Fulfillment', value: 'Doorstep', note: 'Trip planner integration' },
+    ],
+    outcomes: [
+      'Moved repeat wholesale procurement from manual messaging to structured self-service ordering.',
+      'Eliminated manual double-entry between storefront orders, tax invoicing, and warehouse dispatch.',
+    ],
+    media: {
+      alt: 'Architectural diagram specimen representing the 4,700+ SKU wholesale catalog and 5-tier ERP pricing sync',
+      caption: 'FIG. CS-03 · Wholesale catalog architecture and ERP pricing tier map',
+      specimenTheme: 'commerce',
+      specimenCode: 'DMK-B2B',
+      specimenLabel: '4,700+ SKU Wholesale Engine',
+    },
+  },
+  {
+    slug: 'the-rajbari-bawali',
+    code: 'CS-04',
+    title: 'The Rajbari Bawali Heritage Palace Resort Redesign',
+    shortTitle: 'The Rajbari Bawali',
+    client: 'The Rajbari Bawali',
+    category: 'web',
+    categoryLabel: 'Web Redesign & Hospitality',
+    period: 'May 2026 to Dec 2026',
+    role: 'Web Designer & Frontend Developer',
+    liveUrl: 'https://the-rajbari-bawali-hotel.vercel.app/',
+    status: 'Live Site',
+    linkedWebBuildId: 'site-rajbari',
+    summary:
+      'Editorial hospitality redesign showcasing heritage suites, destination weddings, dining experiences, and estate history with crisp visual hierarchy.',
+    challenge:
+      'A heritage palace property requires digital presentation that preserves architectural restraint while guiding visitors clearly toward room reservations, wedding inquiries, and dining bookings.',
+    approach: [
+      'Organized the information architecture into clear visitor intents: Stays, Weddings, Dining, and Heritage Experiences.',
+      'Balanced generous editorial pacing with high-contrast imagery and direct inquiry entry points across desktop and mobile viewports.',
+      'Engineered fast static-friendly rendering with semantic HTML structure and SEO-ready metadata.',
+    ],
+    deliverables: [
+      'Full website redesign covering stays, destination weddings, and dining',
+      'Responsive editorial layouts optimized for mobile discovery',
+      'Direct reservation and event inquiry navigation paths',
+      'Production deployment on Vercel',
+    ],
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Vercel'],
+    metrics: [
+      { label: 'Core Flows', value: '3', note: 'Stays, Weddings, Dining' },
+      { label: 'Layout System', value: 'Editorial', note: 'Responsive heritage grid' },
+      { label: 'Status', value: 'Live', note: 'Deployed on Vercel' },
+      { label: 'Scope', value: 'Redesign', note: 'Full UX and frontend rebuild' },
+    ],
+    outcomes: [
+      'Delivered a calm, structured digital showcase matching the property character while simplifying inquiry paths.',
+    ],
+    media: {
+      src: caseRajbariHotelImg,
+      alt: 'Restored Indian heritage palace resort courtyard at twilight with warm lantern glow reflected in pool',
+      caption: 'FIG. CS-04 · Hospitality showcase framing stays, weddings, and architectural heritage',
+    },
+  },
+  {
+    slug: 'carmaxx-studio',
+    code: 'CS-05',
+    title: 'CarMaxx Studio Automotive Detailing Website',
+    shortTitle: 'CarMaxx Studio',
+    client: 'CarMaxx Studio',
+    category: 'web',
+    categoryLabel: 'Service Brand & Local SEO',
+    period: 'May 2026 to Dec 2026',
+    role: 'Web Developer & Local SEO Strategist',
+    liveUrl: 'https://carmaxx-car-studio.vercel.app/',
+    status: 'Live Site',
+    linkedWebBuildId: 'site-carmaxx',
+    summary:
+      'Conversion-focused automotive detailing studio site highlighting Garware-authorized PPF, ceramic coating, and graphene protection packages.',
+    challenge:
+      'Local car owners comparing high-ticket PPF and coating packages need clear technical differences, trust signals, and fast booking links rather than cluttered image galleries.',
+    approach: [
+      'Structured clear service comparison sections separating Paint Protection Film (PPF), ceramic coating, and graphene treatments.',
+      'Highlighted Garware-authorized studio credentials directly adjacent to booking CTAs for local conversion trust.',
+      'Implemented semantic local SEO structure and fast mobile image delivery.',
+    ],
+    deliverables: [
+      'Service brand website build and revamp',
+      'Structured protection package breakdowns (PPF, ceramic, graphene)',
+      'Local SEO metadata and mobile conversion funnel',
+      'Live Vercel production deployment',
+    ],
+    stack: ['React', 'TypeScript', 'Tailwind CSS', 'Local SEO', 'Vercel'],
+    metrics: [
+      { label: 'Service Tracks', value: '3', note: 'PPF, Ceramic, Graphene' },
+      { label: 'Authorization', value: 'Garware', note: 'Verified studio positioning' },
+      { label: 'Primary Goal', value: 'Bookings', note: 'Local lead funnel' },
+      { label: 'Status', value: 'Live', note: 'Deployed on Vercel' },
+    ],
+    outcomes: [
+      'Gave the studio a sharper technical presentation tailored for high-intent local search visitors.',
+    ],
+    media: {
+      src: caseCarmaxxStudioImg,
+      alt: 'Deep British racing green sports coupe inside a modern concrete automotive detailing bay',
+      caption: 'FIG. CS-05 · Automotive detailing studio service showcase and protection packages',
+    },
+  },
+  {
+    slug: 'kartiki-resinart-studio',
+    code: 'CS-06',
+    title: 'Kartiki ResinArt Studio Storefront & Workshop Booking',
+    shortTitle: 'Kartiki ResinArt Studio',
+    client: 'Kartiki ResinArt Studio',
+    category: 'web',
+    categoryLabel: 'Commerce & Brand',
+    period: 'May 2026 to Dec 2026',
+    role: 'Web Designer & Full-Stack Builder',
+    liveUrl: 'https://kartiki-resinartist-studio.vercel.app/',
+    status: 'Live Site',
+    linkedWebBuildId: 'site-kartiki',
+    summary:
+      'Independent art commerce storefront combining custom resin product browsing with structured studio workshop booking flows.',
+    challenge:
+      'Handcrafted art studios often split sales between direct messages and manual calendars, making it difficult for buyers to inspect pieces or reserve workshop seats clearly.',
+    approach: [
+      'Unified product catalog browsing and hands-on workshop booking inside one cohesive storefront layout.',
+      'Designed clean neutral surfaces so vibrant epoxy resin textures stay the dominant visual focal point.',
+      'Optimized mobile checkout and inquiry paths for social-first traffic coming from Instagram and WhatsApp.',
+    ],
+    deliverables: [
+      'Custom resin art e-commerce storefront',
+      'Workshop booking flow and session structure',
+      'Responsive gallery and product detail layouts',
+      'Live deployment on Vercel',
+    ],
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Vercel'],
+    metrics: [
+      { label: 'Revenue Tracks', value: '2', note: 'Product sales + Workshops' },
+      { label: 'Audience', value: 'Mobile', note: 'Social-first discovery flow' },
+      { label: 'Design System', value: 'Gallery', note: 'Neutral frame, vibrant work' },
+      { label: 'Status', value: 'Live', note: 'Deployed on Vercel' },
+    ],
+    outcomes: [
+      'Replaced scattered manual catalog threads with a clean, self-contained digital storefront and workshop guide.',
+    ],
+    media: {
+      src: caseKartikiResinImg,
+      alt: 'Handcrafted teal, cobalt, and gold leaf epoxy resin art pieces arranged on a travertine table',
+      caption: 'FIG. CS-06 · Custom epoxy resin artwork catalog and studio workshop platform',
+    },
+  },
+  {
+    slug: 'rkm-foundation',
+    code: 'CS-07',
+    title: 'Raman Kant Munjal Foundation Website Revamp',
+    shortTitle: 'RKM Foundation',
+    client: 'Raman Kant Munjal Foundation',
+    category: 'web',
+    categoryLabel: 'Institutional',
+    period: 'May 2026 to Dec 2026',
+    role: 'UX Architect & Frontend Developer',
+    liveUrl: 'https://rkmfoundation.vercel.app/',
+    status: 'Live Site',
+    linkedWebBuildId: 'site-rkm',
+    summary:
+      'Structured institutional website revamp for a non-profit charitable trust, clarifying programs, community impact, and stakeholder access.',
+    challenge:
+      'Non-profit stakeholders, donors, and community applicants require clear, trustworthy navigation to locate active initiatives without fighting dense legacy pages.',
+    approach: [
+      'Rebuilt the page hierarchy around clear program pillars, institutional credibility, and readable impact summaries.',
+      'Applied accessible contrast, calm typographic hierarchy, and clean semantic HTML across every viewport.',
+    ],
+    deliverables: [
+      'Complete institutional site revamp and information architecture',
+      'Accessible responsive layouts across desktop and mobile',
+      'Clear initiative and impact storytelling sections',
+      'Live Vercel deployment',
+    ],
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Vercel'],
+    metrics: [
+      { label: 'Sector', value: 'Non-Profit', note: 'Charitable trust revamp' },
+      { label: 'Focus', value: 'Clarity', note: 'Program & impact architecture' },
+      { label: 'Accessibility', value: 'WCAG AA', note: 'High-contrast typography' },
+      { label: 'Status', value: 'Live', note: 'Deployed on Vercel' },
+    ],
+    outcomes: [
+      'Modernized the public digital presence with clear navigation for partners, beneficiaries, and readers.',
+    ],
+    media: {
+      alt: 'Architectural diagram specimen representing institutional program pillars and trust navigation',
+      caption: 'FIG. CS-07 · Institutional program architecture and accessible grid layout',
+      specimenTheme: 'institutional',
+      specimenCode: 'RKM-FND',
+      specimenLabel: 'Institutional Impact Architecture',
+    },
+  },
+  {
+    slug: 'polymint-prca-2026',
+    code: 'CS-08',
+    title: 'PolyMint (PRCA 2026) Event Growth & AI Lead Automation',
+    shortTitle: 'PolyMint PRCA 2026',
+    client: 'PolyMint (Newco Polymer Intel Pvt Ltd)',
+    category: 'growth',
+    categoryLabel: 'Growth & Automation',
+    period: 'Feb 2026 to May 2026',
+    role: 'Head of Digital Marketing & Branding (Contract)',
+    status: 'Completed',
+    summary:
+      'Led a 12-member cross-functional team driving international B2B conference campaigns across Asian markets, paired with AI email, WhatsApp, and calling workflows.',
+    challenge:
+      'Scaling delegate registrations, speaker onboarding, and award nominations across competitive Asian B2B markets required disciplined multi-channel execution without inflating manual follow-up overhead.',
+    approach: [
+      'Directed 12 specialists across marketing, sales, design, and web development under unified weekly campaign sprints.',
+      'Ran enterprise LinkedIn targeting high-value B2B accounts alongside Meta Ads and high-intent Google Ads campaigns.',
+      'Built automated AI workflows for email sequences, WhatsApp follow-ups, and AI outbound calling to accelerate lead qualification.',
+    ],
+    deliverables: [
+      'End-to-end branding and multi-channel acquisition for PRCA 2026',
+      'Enterprise LinkedIn, Meta Ads, and Google Ads campaign engines',
+      'AI-powered email, WhatsApp, and outbound calling automation workflows',
+      'Large-scale outreach operations across 99 campaign sessions',
+    ],
+    stack: ['LinkedIn Ads', 'Meta Ads', 'Google Ads', 'WhatsApp API', 'Email Automation', 'AI Calling Agents'],
+    metrics: [
+      { label: 'Ad Impressions', value: '7.4M+', note: 'Across Asian B2B markets' },
+      { label: 'Qualified Leads', value: '2,700+', note: 'Multi-channel pipeline' },
+      { label: 'Lead Efficiency', value: '+40%', note: 'Via AI automation workflows' },
+      { label: 'Team Led', value: '12', note: 'Sales, Mktg, Dev, Design' },
+    ],
+    outcomes: [
+      'Delivered 48K+ total ad clicks, 200+ delegate registrations, 50+ industry speakers, and 100+ award nominations.',
+      'Executed 600K+ WhatsApp messages and 2.08M+ promotional emails while cutting outreach overhead.',
+      'Lifted social media traffic by 25% and audience engagement by nearly 80%.',
+    ],
+    media: {
+      alt: 'Architectural growth specimen visualizing 7.4M impressions, 2.08M emails, and 40% automation efficiency lift',
+      caption: 'FIG. CS-08 · Multi-channel acquisition and AI automation outreach architecture',
+      specimenTheme: 'growth',
+      specimenCode: 'PRCA-26',
+      specimenLabel: '7.4M+ Impressions · 2,700+ Leads',
+    },
+  },
+  {
+    slug: 'data-hat-ai-geo',
+    code: 'CS-09',
+    title: 'Data-Hat AI Search Visibility, GEO/GSO & Paid Pipeline',
+    shortTitle: 'Data-Hat AI',
+    client: 'Data-Hat AI (DataDon LLC, USA)',
+    category: 'growth',
+    categoryLabel: 'SEO, GEO & Paid Media',
+    period: 'May 2025 to Jan 2026',
+    role: 'Marketing Lead (Independent Contractor)',
+    status: 'Completed',
+    summary:
+      'Combined technical website maintenance, SEO, GEO/GSO/AIO optimization, and lean paid media to grow US, UK, and UAE organic and enterprise pipeline.',
+    challenge:
+      'Competing for B2B AI search demand across US, UK, and UAE markets with lean acquisition budgets meant organic rankings and LLM answer visibility had to carry compounding pipeline value.',
+    approach: [
+      'Maintained the Data-Hat AI website end to end, tightening page speed, technical SEO structure, schema markup, and analytics instrumentation.',
+      'Executed SEO, GEO, GSO, and AIO keyword clustering and content alignment to earn visibility across both Google SERPs and LLM/GPT answer surfaces.',
+      'Layered lean Google Ads and LinkedIn outreach with international webinar promotion to convert decision-makers.',
+    ],
+    deliverables: [
+      'Website maintenance, technical SEO, GA4, and Search Console instrumentation',
+      'GEO, GSO, and AIO optimization roadmap for US, UK, and UAE markets',
+      'Google Ads and LinkedIn acquisition campaigns with enterprise outreach',
+      '6+ international webinars hosted and promoted organically',
+    ],
+    stack: ['Technical SEO', 'GEO / GSO / AIO', 'Google Ads', 'LinkedIn Ads', 'GA4', 'Search Console'],
+    metrics: [
+      { label: 'Page-1 Keywords', value: '200+', note: 'Across 600+ tracked terms' },
+      { label: 'Organic Growth', value: '12-43%', note: 'Month-over-month lift' },
+      { label: 'Ad CTR', value: '48%', note: 'Average $70 CPL, <$0.10 CPC' },
+      { label: 'Webinars', value: '6+', note: '20+ international attendees each' },
+    ],
+    outcomes: [
+      'Improved organic traffic by 12% to 43% month-over-month and social engagement by 22%.',
+      'Generated 10+ qualified B2B paid leads on lean budgets and built 5+ qualified enterprise LinkedIn opportunities within six months.',
+    ],
+    media: {
+      alt: 'Search visibility diagram specimen illustrating 200+ page-one rankings and GEO/GSO indexing across US, UK, and UAE',
+      caption: 'FIG. CS-09 · Traditional SERP and LLM/GPT citation visibility framework',
+      specimenTheme: 'search',
+      specimenCode: 'DHT-GEO',
+      specimenLabel: '200+ Page-1 Rankings · US/UK/UAE',
+    },
+  },
+];
+
+export const BLOG_POSTS: BlogPostRecord[] = [
+  {
+    slug: 'geo-gso-aio-vs-traditional-seo',
+    code: 'BLG-01',
+    title: 'GEO, GSO, and AIO: Structuring Sites for Search Engines and LLMs',
+    category: 'seo-ai',
+    categoryLabel: 'SEO & AI Search',
+    publishedDate: 'Dec 18, 2026',
+    readTime: '6 min read',
+    featured: true,
+    excerpt:
+      'Practical notes from ranking 200+ keywords on page one and earning citations inside generative search across US, UK, and UAE B2B markets.',
+    media: {
+      src: blogAiSearchGeoImg,
+      alt: 'Strategist desk with laptop displaying entity node graph, grid notebook, and fountain pen by window',
+      caption: 'FIG. BLG-01 · Entity graph planning and structured answer architecture',
+    },
+    keyTakeaways: [
+      'Answer core user intent in the first two sentences of every landing or technical page.',
+      'Replace filler paragraphs with verified numbers, units, timeframes, and explicit entities.',
+      'Ship clean semantic HTML5 and accurate JSON-LD schemas for Organization, Service, Article, and FAQPage.',
+    ],
+    sections: [
+      {
+        heading: 'Why traditional keyword stuffing fails answer engines',
+        paragraphs: [
+          'Search engines still crawl HTML structure, internal links, and page speed, but generative engines synthesize passages directly. Pages packed with vague marketing claims rarely get cited because language models cannot extract verifiable facts from them.',
+          'Across Data-Hat AI campaigns targeting US, UK, and UAE buyers, pages built around concrete answers, comparison tables, and structured headings consistently outperformed generic long-form blog posts.',
+        ],
+      },
+      {
+        heading: 'Information density and entity clarity',
+        paragraphs: [
+          'Treat every technical page like an engineering specification sheet. Name the exact product, market, stack, metric, and date instead of hiding outcomes behind broad adjectives.',
+        ],
+        bullets: [
+          'Place primary facts directly beneath H1 and H2 headings so crawlers and readers parse them immediately.',
+          'Keep FAQ blocks focused on real buyer objections using concise question-and-answer pairs.',
+          'Audit Google Search Console queries alongside brand citations inside ChatGPT, Perplexity, and Gemini monthly.',
+        ],
+      },
+      {
+        heading: 'A practical execution checklist',
+        paragraphs: [
+          'Start with crawlability and Core Web Vitals before writing a single new article. Fix canonical tags, broken links, XML sitemaps, and heading hierarchy first, then build topical clusters anchored by real case study data.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'migrating-26142-rows-postgres-to-mysql',
+    code: 'BLG-02',
+    title: 'Zero-Downtime Migration: Moving 26,142 ERP Records from PostgreSQL to MySQL',
+    category: 'engineering',
+    categoryLabel: 'Engineering',
+    publishedDate: 'Dec 04, 2026',
+    readTime: '7 min read',
+    excerpt:
+      'Lessons from migrating live wholesale ERP data to MySQL/MariaDB with runtime schema guards and three-way stock reconciliation checks.',
+    media: {
+      alt: 'Architectural database migration diagram showing 26,142 verified rows moving from PostgreSQL to MySQL',
+      caption: 'FIG. BLG-02 · Schema guard pipeline and 3-way stock reconciliation flow',
+      specimenTheme: 'database',
+      specimenCode: 'DB-MIG',
+      specimenLabel: '26,142 Rows Verified',
+    },
+    keyTakeaways: [
+      'Never rely on manual schema pushes during production deployments on shared or constrained MySQL hosts.',
+      'Reconcile book stock, physical warehouse placement, and ledger movements after every bulk migration.',
+      'Lock every daybook and financial year boundary explicitly to Asia/Kolkata (+05:30).',
+    ],
+    sections: [
+      {
+        heading: 'Why we moved off PostgreSQL mid-build',
+        paragraphs: [
+          'The DMK Mart ERP began on PostgreSQL, but client hosting constraints favored MySQL/MariaDB. Moving 26,142 live records without corrupting invoice numbering, tax splits, or stock history required deterministic scripts rather than ad-hoc SQL dumps.',
+        ],
+      },
+      {
+        heading: 'Three-way stock truth verification',
+        paragraphs: [
+          'After copying tables in foreign-key dependency order, we verified three numbers on every SKU: Product.stockQuantity (book stock), WarehouseStock sums (physical rack placement), and the append-only InventoryMovement ledger.',
+        ],
+        bullets: [
+          'Flagged and repaired doubled-book signatures automatically during verification.',
+          'Wrapped runtime schema checks inside memoized information_schema probes.',
+          'Kept all accounting records immutable using counter-journal reversals instead of hard deletes.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'six-stage-material-to-money-construction-workflow',
+    code: 'BLG-03',
+    title: 'Eliminating Site Leakage with a Pricing-Blind 6-Stage Material Workflow',
+    category: 'engineering',
+    categoryLabel: 'Engineering',
+    publishedDate: 'Nov 19, 2026',
+    readTime: '5 min read',
+    excerpt:
+      'How DE-CPM separates site verification from vendor pricing at the API layer to stop unauthorized rate disclosure and double billing.',
+    media: {
+      alt: 'Process flow diagram illustrating the 6-stage construction material-to-money pipeline',
+      caption: 'FIG. BLG-03 · Request, dispatch proof, pricing-blind receipt, and finance posting',
+      specimenTheme: 'workflow',
+      specimenCode: 'CPM-06',
+      specimenLabel: '6-Stage Material Flow',
+    },
+    keyTakeaways: [
+      'Hiding prices in React components is not security; strip monetary fields at the server edge.',
+      'Photo and invoice proof at dispatch removes ambiguity before trucks reach the site gate.',
+      'One-click admin approval should post directly to project finance with no duplicate manual entry.',
+    ],
+    sections: [
+      {
+        heading: 'The hidden flaw in most construction software',
+        paragraphs: [
+          'Most site tools expose vendor rates inside browser payloads and simply hide the column with CSS. In DE-CPM, roles such as Site Engineer, Supervisor, and Machine Operator receive strictly stripped payloads from the server.',
+        ],
+      },
+      {
+        heading: 'Tracing materials across six explicit stages',
+        paragraphs: [
+          'Every purchase flows through Request, Vendor Accept, Dispatch (with vehicle photo and invoice attachment), Transit, Site Receipt (quantity confirmation only), and Final Admin Approval posting automatically to Finance and Accounting.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'ai-calling-and-whatsapp-lead-workflows',
+    code: 'BLG-04',
+    title: 'How AI Calling, WhatsApp, and Email Workflows Lifted Event Leads by 40%',
+    category: 'growth',
+    categoryLabel: 'Growth Systems',
+    publishedDate: 'Oct 28, 2026',
+    readTime: '5 min read',
+    excerpt:
+      'Operational architecture behind managing 600K+ WhatsApp messages and 2.08M+ promotional emails during PolyMint PRCA 2026 campaigns.',
+    media: {
+      alt: 'System diagram illustrating segmented multi-channel email, WhatsApp, and AI calling follow-ups',
+      caption: 'FIG. BLG-04 · Automated B2B event outreach and lead qualification loop',
+      specimenTheme: 'automation',
+      specimenCode: 'AUTO-40',
+      specimenLabel: '+40% Lead Efficiency',
+    },
+    keyTakeaways: [
+      'Segment audiences by intent before scaling volume on WhatsApp or email.',
+      'Pair automated initial outreach with human sales escalation for enterprise accounts.',
+      'Measure downstream qualified registrations, not open rates alone.',
+    ],
+    sections: [
+      {
+        heading: 'Speed-to-lead across Asian B2B markets',
+        paragraphs: [
+          'During high-volume event cycles, warm leads go cold when sales teams spend hours on manual data cleanup. Combining LinkedIn and Meta lead capture with instant WhatsApp acknowledgments and AI calling triage kept response times tight across 99 campaign sessions.',
+        ],
+      },
+      {
+        heading: 'Keeping automation grounded in ROI',
+        paragraphs: [
+          'Across 7.4M+ impressions and 2,700+ qualified leads, automation handled repetitive reminders while the 12-member cross-functional team focused on high-value enterprise delegates, 50+ speakers, and award nominations.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'newsroom-may-dec-2026-build-log',
+    code: 'NWS-01',
+    title: 'Newsroom Log: 3 Software Systems and 6 Live Websites Shipped (May to Dec 2026)',
+    category: 'newsroom',
+    categoryLabel: 'Newsroom',
+    publishedDate: 'Dec 26, 2026',
+    readTime: '4 min read',
+    excerpt:
+      'A concise build ledger covering DMK Mart ERP, DE-CPM v1.0, active TechGuild development, and six live web deployments.',
+    media: {
+      alt: 'Newsroom ledger graphic summarizing software products and web builds completed between May and December 2026',
+      caption: 'FIG. NWS-01 · 2026 software and web delivery release index',
+      specimenTheme: 'newsroom',
+      specimenCode: 'LOG-26',
+      specimenLabel: 'May to Dec 2026 Release Log',
+    },
+    keyTakeaways: [
+      'DMK Mart ERP and b2b.dmkmart.com are running in production with 26,142 migrated rows.',
+      'DE-CPM now ships 3 editions from one repository at cpm-software.vercel.app.',
+      'TechGuild B2B marketplace remains in active development.',
+    ],
+    sections: [
+      {
+        heading: 'Production software milestones',
+        paragraphs: [
+          'Between May and December 2026, work centered on pairing growth engineering experience with full-stack AI-augmented product delivery. DMK Mart ERP moved into daily production alongside its 4,700+ SKU B2B storefront.',
+          'DE-CPM reached 47 admin sections and 9 role-specific PWA portals, supporting GST and Non-GST company modes in English, Hindi, and Marathi.',
+        ],
+      },
+      {
+        heading: 'Six live web builds and active pipeline',
+        paragraphs: [
+          'Recent live deployments include b2b.dmkmart.com, cpm-software.vercel.app, Kartiki ResinArt Studio, Raman Kant Munjal Foundation, CarMaxx Studio, and The Rajbari Bawali. TechGuild continues active development for 2026.',
+        ],
+      },
+    ],
+  },
+];
+
+export function getCaseStudyBySlug(slug: string): CaseStudyRecord | undefined {
+  return CASE_STUDIES.find((item) => item.slug === slug);
+}
+
+export function getBlogPostBySlug(slug: string): BlogPostRecord | undefined {
+  return BLOG_POSTS.find((item) => item.slug === slug);
+}

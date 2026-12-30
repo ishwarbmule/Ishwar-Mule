@@ -57,7 +57,7 @@ export function TitleBlock() {
                 alt="Portrait photograph of Ishwar B. Mule"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover object-top grayscale contrast-[1.04]"
+                className="w-full h-full object-cover object-top media-gray-hover"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-[#f4f4f5] font-mono text-lg font-medium text-[#111111]">

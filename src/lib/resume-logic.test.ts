@@ -8,6 +8,7 @@ import {
   filterWebBuilds,
   formatTenure,
 } from './resume-logic';
+import { buildDocumentTitle, getActiveNavSection, parseRoute } from './router';
 
 test('filterWebBuilds returns all 6 sites when category is all', () => {
   const result = filterWebBuilds(WEB_BUILDS, 'all');
@@ -56,5 +57,41 @@ test('computeCategoryCounts sums accurately to total builds', () => {
   assert.equal(
     counts['erp-saas'] + counts['commerce-brand'] + counts.institutional,
     counts.all,
+  );
+});
+
+test('parseRoute resolves all top-level and detail routes accurately', () => {
+  assert.deepEqual(parseRoute('/'), { page: 'home' });
+  assert.deepEqual(parseRoute('/portfolio/'), { page: 'portfolio' });
+  assert.deepEqual(parseRoute('/case-studies'), { page: 'case-studies' });
+  assert.deepEqual(parseRoute('/case-studies/dmk-mart-erp'), {
+    page: 'case-study-detail',
+    slug: 'dmk-mart-erp',
+  });
+  assert.deepEqual(parseRoute('/blog'), { page: 'blog' });
+  assert.deepEqual(parseRoute('/newsroom'), { page: 'blog' });
+  assert.deepEqual(parseRoute('/blog/geo-gso-aio-vs-traditional-seo'), {
+    page: 'blog-detail',
+    slug: 'geo-gso-aio-vs-traditional-seo',
+  });
+  assert.deepEqual(parseRoute('/contact'), { page: 'contact' });
+  assert.deepEqual(parseRoute('/contact-us'), { page: 'contact' });
+  assert.deepEqual(parseRoute('/privacy-policy'), { page: 'privacy' });
+  assert.deepEqual(parseRoute('/terms'), { page: 'terms' });
+  assert.deepEqual(parseRoute('/terms-and-conditions'), { page: 'terms' });
+  assert.deepEqual(parseRoute('/unknown/route'), { page: 'not-found', path: '/unknown/route' });
+});
+
+test('getActiveNavSection and buildDocumentTitle handle detail and legal routes', () => {
+  assert.equal(getActiveNavSection({ page: 'case-study-detail', slug: 'de-cpm' }), 'case-studies');
+  assert.equal(getActiveNavSection({ page: 'blog-detail', slug: 'post' }), 'blog');
+  assert.equal(getActiveNavSection({ page: 'privacy' }), null);
+  assert.equal(
+    buildDocumentTitle('Ishwar B. Mule', { page: 'case-study-detail', slug: 'de-cpm' }, 'DE-CPM'),
+    'DE-CPM | Case Study | Ishwar B. Mule',
+  );
+  assert.equal(
+    buildDocumentTitle('Ishwar B. Mule', { page: 'terms' }),
+    'Terms & Conditions | Ishwar B. Mule',
   );
 });
