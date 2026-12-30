@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --surface: #fafafa;
+  --surface-subtle: #f4f4f5;
+  --foreground: #111111;
+  --foreground-secondary: #404040;
+  --foreground-muted: #666666;
+  --rule: #111111;
+  --rule-hairline: #d4d4d4;
+  --rule-soft: #e5e5e5;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  overflow-x: hidden;
+}
+
+/* Crisp drafting print rules for exact 2-page A4 job application PDF */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 7mm 8mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    --font-sans: "Liberation Sans", "Noto Sans", Arial, sans-serif !important;
+    --font-mono: "IBM Plex Mono", "Liberation Mono", monospace !important;
+    font-family: "Liberation Sans", "Noto Sans", Arial, sans-serif !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 9.5px !important;
+    line-height: 1.32 !important;
+    width: 100% !important;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0, "clig" 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    font-family: "Liberation Sans", "Noto Sans", Arial, sans-serif !important;
+  }
+
+  .print-only .font-sans {
+    font-family: "Liberation Sans", "Noto Sans", Arial, sans-serif !important;
+  }
+
+  .print-only .font-mono {
+    font-family: "IBM Plex Mono", "Liberation Mono", monospace !important;
+  }
+
+  .print-sheet {
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    border: none !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  a {
+    color: inherit;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* Dimensional drawing utility classes */
+.dwg-frame {
+  border: 1.2px solid var(--rule);
+}
+
+.dwg-rule {
+  border-color: var(--rule);
+}
+
+.dwg-hairline {
+  border-color: var(--rule-hairline);
+}
+
+.dwg-grid-paper {
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 17, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes strokeDraw {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dwg-reveal {
+  animation: strokeDraw 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dwg-reveal {
+    animation: none;
+  }
+}
