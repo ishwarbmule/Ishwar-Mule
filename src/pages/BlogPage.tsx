@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
-import { BLOG_POSTS, type BlogCategory } from '@/src/lib/site-content';
+import { type BlogCategory } from '@/src/lib/site-content';
+import { useCms } from '@/src/lib/cms-context';
 import { MediaFrame } from '@/src/components/MediaFrame';
 import { cn } from '@/src/lib/utils';
 
@@ -17,18 +18,19 @@ const CATEGORIES: { value: BlogCategory; label: string }[] = [
 ];
 
 export function BlogPage({ onNavigate }: BlogPageProps) {
+  const { blogPosts } = useCms();
   const [category, setCategory] = useState<BlogCategory>('all');
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return BLOG_POSTS.filter((post) => {
+    return blogPosts.filter((post) => {
       const catOk = category === 'all' || post.category === category;
       if (!catOk) return false;
       if (!q) return true;
       return `${post.title} ${post.excerpt} ${post.categoryLabel}`.toLowerCase().includes(q);
     });
-  }, [category, query]);
+  }, [blogPosts, category, query]);
 
   const [featured, ...rest] = filtered;
 
@@ -37,7 +39,7 @@ export function BlogPage({ onNavigate }: BlogPageProps) {
       {/* Page Title Block */}
       <section className="dwg-frame bg-white p-6 md:p-8 space-y-3">
         <div className="font-mono text-[11px] text-[#525252]">
-          SHEET BLG-00 · {BLOG_POSTS.length} ARTICLES &amp; RELEASE UPDATES
+          SHEET BLG-00 · {blogPosts.length} ARTICLES &amp; RELEASE UPDATES
         </div>
         <h1 className="text-[clamp(1.85rem,3.2vw,2.6rem)] font-semibold tracking-tight leading-[1.08] text-[#111111] text-balance">
           Blog &amp; Newsroom

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PROFILE, type ProductSpecId } from '@/src/lib/resume-data';
-import { buildDocumentTitle, parseRoute } from '@/src/lib/router';
-import { getBlogPostBySlug, getCaseStudyBySlug } from '@/src/lib/site-content';
+import { parseRoute } from '@/src/lib/router';
+import { CmsProvider } from '@/src/lib/cms-context';
+import { SeoHead } from '@/src/components/SeoHead';
+import { LiveEditToolbar } from '@/src/components/LiveEditToolbar';
 import { TitleBlock } from '@/src/components/TitleBlock';
 import { ResumeSheetView } from '@/src/components/ResumeSheetView';
 import { BlueprintSheets } from '@/src/components/BlueprintSheets';
@@ -21,6 +23,7 @@ import { BlogDetailPage } from '@/src/pages/BlogDetailPage';
 import { ContactPage } from '@/src/pages/ContactPage';
 import { PrivacyPolicyPage } from '@/src/pages/PrivacyPolicyPage';
 import { TermsPage } from '@/src/pages/TermsPage';
+import { AdminPage } from '@/src/pages/AdminPage';
 import { NotFoundPage } from '@/src/pages/NotFoundPage';
 
 type WorkspaceTab = 'resume' | 'blueprints' | 'portfolio';
@@ -67,15 +70,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  useEffect(() => {
-    let detailTitle: string | undefined;
-    if (route.page === 'case-study-detail') {
-      detailTitle = getCaseStudyBySlug(route.slug)?.shortTitle;
-    } else if (route.page === 'blog-detail') {
-      detailTitle = getBlogPostBySlug(route.slug)?.title;
-    }
-    document.title = buildDocumentTitle(PROFILE.fullName, route, detailTitle);
-  }, [route]);
+  // Dynamic head tags, canonical URLs, verification tokens, and JSON-LD are managed by <SeoHead />.
 
   const navigate = useCallback((nextPath: string) => {
     if (typeof window === 'undefined') return;
@@ -98,8 +93,18 @@ export default function App() {
 
   const showV1A4 = route.page === 'home' && homeVariant === 'v1-a4';
 
+  if (route.page === 'admin') {
+    return (
+      <CmsProvider>
+        <SeoHead route={route} />
+        <AdminPage onNavigate={navigate} />
+      </CmsProvider>
+    );
+  }
+
   return (
-    <>
+    <CmsProvider>
+      <SeoHead route={route} />
       {/* Dedicated exact 2-page A4 monochrome layout for printing & PDF export */}
       <PrintResumeDocument />
 
@@ -180,11 +185,13 @@ export default function App() {
         </div>
       )}
 
+      <LiveEditToolbar onNavigate={navigate} />
+
       {/* Technical Specification Modal */}
       <ProductSpecDialog
         productId={selectedSpec}
         onClose={() => setSelectedSpec(null)}
       />
-    </>
+    </CmsProvider>
   );
 }

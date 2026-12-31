@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mail, MapPin, Phone, ExternalLink } from 'lucide-react';
 import { KEY_VARIABLES, PROFILE } from '@/src/lib/resume-data';
+import { LiveText } from '@/src/components/LiveText';
 
 export function TitleBlock() {
   const [imgFailed, setImgFailed] = useState(false);
@@ -25,20 +26,42 @@ export function TitleBlock() {
             </div>
 
             <h1 className="text-[clamp(2rem,3.6vw,3.1rem)] font-semibold tracking-tight leading-[1.06] text-[#111111] text-balance">
-              {PROFILE.fullName}
+              <LiveText
+                editKey="home_fullname"
+                page="home"
+                label="Hero Name"
+                defaultValue={PROFILE.fullName}
+              />
             </h1>
 
             <p className="text-sm md:text-[15px] font-medium text-[#111111]">
-              {PROFILE.headline}
+              <LiveText
+                editKey="home_headline"
+                page="home"
+                label="Hero Headline"
+                defaultValue={PROFILE.headline}
+              />
             </p>
 
             <p className="text-xs text-[#525252] leading-relaxed max-w-2xl">
-              {PROFILE.subline}
+              <LiveText
+                editKey="home_subline"
+                page="home"
+                label="Hero Subline"
+                defaultValue={PROFILE.subline}
+                multiline
+              />
             </p>
           </div>
 
           <p className="text-sm text-[#333333] leading-[1.6] max-w-[68ch] pt-3 border-t border-[#e5e5e5]">
-            {PROFILE.summary}
+            <LiveText
+              editKey="home_summary"
+              page="home"
+              label="Executive Summary"
+              defaultValue={PROFILE.summary}
+              multiline
+            />
           </p>
         </div>
 

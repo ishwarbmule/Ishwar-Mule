@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Delegated admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Inbound or manually added project inquiry lead. Contains PII and is admin-read only.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "company": { "type": "string", "maxLength": 140 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "sourcePage": { "type": "string", "maxLength": 200 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "qualified", "proposal", "won", "lost", "archived"]
+        },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "estimatedValue": { "type": "string", "maxLength": 80 },
+        "followUpDate": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "topic", "message", "status", "priority", "createdAt", "updatedAt"]
+    },
+    "PortfolioItem": {
+      "title": "PortfolioItem",
+      "description": "Editable portfolio website build or project with SEO/AEO/GEO/GSO/AIO fields.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "url": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["erp-saas", "commerce-brand", "institutional"] },
+        "categoryLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "scope": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "imageAlt": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "sortOrder": { "type": "number" },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "seoKeywords": { "type": "string", "maxLength": 500 },
+        "directAnswer": { "type": "string", "maxLength": 1000 },
+        "entityNames": { "type": "string", "maxLength": 400 },
+        "canonicalUrl": { "type": "string", "maxLength": 500 },
+        "robotsIndex": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "title", "category", "categoryLabel", "description", "status", "sortOrder", "robotsIndex", "createdAt", "updatedAt"]
+    },
+    "CaseStudy": {
+      "title": "CaseStudy",
+      "description": "Case study record with structured narrative sections and full SEO/AEO/GEO/GSO/AIO metadata.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "shortTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "client": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["software", "web", "growth"] },
+        "categoryLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "period": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "maxLength": 160 },
+        "liveUrl": { "type": "string", "maxLength": 500 },
+        "statusLabel": { "type": "string", "maxLength": 60 },
+        "publishStatus": { "type": "string", "enum": ["published", "draft"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "challenge": { "type": "string", "maxLength": 4000 },
+        "approach": { "type": "array" },
+        "deliverables": { "type": "array" },
+        "stack": { "type": "array" },
+        "outcomes": { "type": "array" },
+        "metrics": { "type": "array" },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "imageAlt": { "type": "string", "maxLength": 300 },
+        "featured": { "type": "boolean" },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "seoKeywords": { "type": "string", "maxLength": 500 },
+        "directAnswer": { "type": "string", "maxLength": 1200 },
+        "entityNames": { "type": "string", "maxLength": 500 },
+        "canonicalUrl": { "type": "string", "maxLength": 500 },
+        "jsonLdType": { "type": "string", "enum": ["CreativeWork", "SoftwareApplication", "Article"] },
+        "faqText": { "type": "string", "maxLength": 4000 },
+        "robotsIndex": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "code", "title", "shortTitle", "client", "category", "categoryLabel", "publishStatus", "summary", "robotsIndex", "createdAt", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Blog or newsroom post with structured sections and full SEO/AEO/GEO/GSO/AIO metadata.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "category": { "type": "string", "enum": ["seo-ai", "engineering", "growth", "newsroom"] },
+        "categoryLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "readTime": { "type": "string", "maxLength": 30 },
+        "publishStatus": { "type": "string", "enum": ["published", "draft"] },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "imageAlt": { "type": "string", "maxLength": 300 },
+        "keyTakeaways": { "type": "array" },
+        "sectionsText": { "type": "string", "maxLength": 16000 },
+        "featured": { "type": "boolean" },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "seoKeywords": { "type": "string", "maxLength": 500 },
+        "directAnswer": { "type": "string", "maxLength": 1200 },
+        "entityNames": { "type": "string", "maxLength": 500 },
+        "canonicalUrl": { "type": "string", "maxLength": 500 },
+        "jsonLdType": { "type": "string", "enum": ["BlogPosting", "Article", "TechArticle", "NewsArticle"] },
+        "faqText": { "type": "string", "maxLength": 4000 },
+        "robotsIndex": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "code", "title", "category", "categoryLabel", "publishStatus", "excerpt", "robotsIndex", "createdAt", "updatedAt"]
+    },
+    "PageSeo": {
+      "title": "PageSeo",
+      "description": "Per-page SEO, AEO, GEO, GSO, and AIO configuration.",
+      "type": "object",
+      "properties": {
+        "pageKey": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "path": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 360 },
+        "keywords": { "type": "string", "maxLength": 600 },
+        "ogTitle": { "type": "string", "maxLength": 140 },
+        "ogDescription": { "type": "string", "maxLength": 360 },
+        "ogImage": { "type": "string", "maxLength": 600 },
+        "canonicalUrl": { "type": "string", "maxLength": 500 },
+        "robotsIndex": { "type": "boolean" },
+        "robotsFollow": { "type": "boolean" },
+        "priority": { "type": "string", "maxLength": 10 },
+        "changeFreq": { "type": "string", "enum": ["daily", "weekly", "monthly", "yearly"] },
+        "directAnswer": { "type": "string", "maxLength": 1500 },
+        "entitySummary": { "type": "string", "maxLength": 1500 },
+        "aiKeywords": { "type": "string", "maxLength": 600 },
+        "jsonLdType": { "type": "string", "maxLength": 60 },
+        "faqText": { "type": "string", "maxLength": 5000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pageKey", "path", "label", "robotsIndex", "robotsFollow", "changeFreq", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public visibility, analytics verification IDs, robots.txt directives, and llms.txt settings. Zero private secrets.",
+      "type": "object",
+      "properties": {
+        "siteUrl": { "type": "string", "maxLength": 300 },
+        "siteName": { "type": "string", "maxLength": 140 },
+        "ownerName": { "type": "string", "maxLength": 140 },
+        "defaultOgImage": { "type": "string", "maxLength": 600 },
+        "googleSiteVerification": { "type": "string", "maxLength": 200 },
+        "bingSiteVerification": { "type": "string", "maxLength": 200 },
+        "yandexSiteVerification": { "type": "string", "maxLength": 200 },
+        "ga4MeasurementId": { "type": "string", "maxLength": 40 },
+        "gtmContainerId": { "type": "string", "maxLength": 40 },
+        "clarityProjectId": { "type": "string", "maxLength": 40 },
+        "indexNowKey": { "type": "string", "maxLength": 128 },
+        "allowAiCrawlers": { "type": "boolean" },
+        "robotsExtra": { "type": "string", "maxLength": 2000 },
+        "llmsSummary": { "type": "string", "maxLength": 3000 },
+        "organizationSchemaName": { "type": "string", "maxLength": 140 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteUrl", "siteName", "allowAiCrawlers", "updatedAt"]
+    },
+    "LiveEdit": {
+      "title": "LiveEdit",
+      "description": "Individual inline website text override persisted by Visual Live-Edit Mode.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "page": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "value": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["key", "page", "label", "value", "updatedAt", "updatedBy"]
+    },
+    "IndexingLog": {
+      "title": "IndexingLog",
+      "description": "Audit log of sitemap rebuilds and IndexNow submission attempts.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "enum": ["sitemap_refresh", "indexnow_ping", "manual_console_check"] },
+        "urlCount": { "type": "number" },
+        "target": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["ok", "warning", "error"] },
+        "detail": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["action", "urlCount", "target", "status", "detail", "createdAt", "createdBy"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role grants keyed by Auth UID."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Project inquiry leads submitted from /contact or entered in Admin CRM."
+    },
+    "/portfolioItems/{itemId}": {
+      "schema": { "$ref": "#/entities/PortfolioItem" },
+      "description": "Portfolio website builds with full SEO/AEO/GEO/GSO/AIO fields."
+    },
+    "/caseStudies/{slug}": {
+      "schema": { "$ref": "#/entities/CaseStudy" },
+      "description": "Case studies managed from the Admin Panel."
+    },
+    "/blogPosts/{slug}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Blog and newsroom articles managed from the Admin Panel."
+    },
+    "/pageSeo/{pageKey}": {
+      "schema": { "$ref": "#/entities/PageSeo" },
+      "description": "Per-page SEO/AEO/GEO/GSO/AIO metadata and sitemap controls."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global public SEO verification tags, GA4/GTM/Clarity IDs, robots.txt and llms.txt settings."
+    },
+    "/liveEdits/{key}": {
+      "schema": { "$ref": "#/entities/LiveEdit" },
+      "description": "Visual live-edit text overrides applied across public pages."
+    },
+    "/indexingLog/{logId}": {
+      "schema": { "$ref": "#/entities/IndexingLog" },
+      "description": "Admin-only log of sitemap updates and search engine indexing submissions."
+    }
+  }
+}

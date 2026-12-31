@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { PROFILE } from '@/src/lib/resume-data';
+import { submitPublicLead } from '@/src/lib/cms-store';
+import { LiveText } from '@/src/components/LiveText';
 
 interface FormState {
   name: string;
   email: string;
+  phone: string;
+  company: string;
   topic: string;
   message: string;
 }
@@ -21,10 +25,14 @@ export function ContactPage() {
   const [form, setForm] = useState<FormState>({
     name: '',
     email: '',
+    phone: '',
+    company: '',
     topic: TOPICS[0],
     message: '',
   });
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [prepared, setPrepared] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [portraitFailed, setPortraitFailed] = useState(false);
@@ -39,10 +47,10 @@ export function ContactPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
-      setError('Enter your name, email address, and project message before preparing the email.');
+      setError('Enter your name, email address, and project message before submitting.');
       setPrepared(false);
       return;
     }
@@ -51,17 +59,37 @@ export function ContactPage() {
       setPrepared(false);
       return;
     }
+
     setError(null);
-    setPrepared(true);
+    setSubmitting(true);
+    try {
+      const leadId = await submitPublicLead({
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        company: form.company,
+        topic: form.topic,
+        message: form.message,
+        sourcePage: '/contact',
+      });
+      setSubmittedId(leadId);
+      setPrepared(true);
+    } catch {
+      setSubmittedId(null);
+      setPrepared(true);
+      setError('Could not save online right now. Use the prepared email draft below to send directly.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const mailtoSubject = encodeURIComponent(`[${form.topic}] Inquiry from ${form.name.trim() || 'Website Visitor'}`);
   const mailtoBody = encodeURIComponent(
-    `Name: ${form.name.trim()}\nEmail: ${form.email.trim()}\nTopic: ${form.topic}\n\n${form.message.trim()}`,
+    `Name: ${form.name.trim()}\nEmail: ${form.email.trim()}\nPhone: ${form.phone.trim()}\nCompany: ${form.company.trim()}\nTopic: ${form.topic}\n\n${form.message.trim()}`,
   );
   const mailtoHref = `mailto:${PROFILE.email}?subject=${mailtoSubject}&body=${mailtoBody}`;
 
-  const draftText = `To: ${PROFILE.email}\nSubject: [${form.topic}] Inquiry from ${form.name.trim()}\n\nName: ${form.name.trim()}\nEmail: ${form.email.trim()}\n\n${form.message.trim()}`;
+  const draftText = `To: ${PROFILE.email}\nSubject: [${form.topic}] Inquiry from ${form.name.trim()}\n\nName: ${form.name.trim()}\nEmail: ${form.email.trim()}\nPhone: ${form.phone.trim()}\nCompany: ${form.company.trim()}\n\n${form.message.trim()}`;
 
   return (
     <div className="space-y-8 dwg-reveal">
@@ -72,10 +100,21 @@ export function ContactPage() {
             SHEET CNT-01 · DIRECT INQUIRIES · REMOTE WORLDWIDE
           </div>
           <h1 className="text-[clamp(1.85rem,3.2vw,2.6rem)] font-semibold tracking-tight leading-[1.08] text-[#111111] text-balance">
-            Contact Us
+            <LiveText
+              editKey="contact_title"
+              page="contact"
+              label="Contact Page Title"
+              defaultValue="Contact Us"
+            />
           </h1>
           <p className="text-sm text-[#404040] leading-relaxed">
-            Available for custom ERP and SaaS builds, website revamps, technical SEO/GEO retainers, and AI marketing automation engagements.
+            <LiveText
+              editKey="contact_intro"
+              page="contact"
+              label="Contact Intro Copy"
+              defaultValue="Available for custom ERP and SaaS builds, website revamps, technical SEO/GEO retainers, and AI marketing automation engagements."
+              multiline
+            />
           </p>
         </div>
 
@@ -110,7 +149,7 @@ export function ContactPage() {
           <div className="space-y-1 border-b border-[#111111] pb-3">
             <h2 className="font-mono text-xs font-semibold text-[#111111]">01. PROJECT BRIEF FORM</h2>
             <p className="text-xs text-[#525252]">
-              This static site prepares a formatted email draft locally in your browser without storing form entries on a third-party server.
+              Submit your inquiry directly into the leads inbox for fast review, or open the prefilled email draft afterward.
             </p>
           </div>
 
@@ -121,10 +160,12 @@ export function ContactPage() {
                 <input
                   type="text"
                   required
+                  maxLength={120}
                   value={form.name}
                   onChange={(e) => {
                     setForm((prev) => ({ ...prev, name: e.target.value }));
                     setPrepared(false);
+                    setSubmittedId(null);
                   }}
                   placeholder="Your name"
                   className="w-full h-10 px-3 bg-white border border-[#111111] focus:outline-2 focus:outline-offset-1 focus:outline-[#111111] text-sm text-[#111111] placeholder:text-[#737373]"
@@ -136,12 +177,48 @@ export function ContactPage() {
                 <input
                   type="email"
                   required
+                  maxLength={200}
                   value={form.email}
                   onChange={(e) => {
                     setForm((prev) => ({ ...prev, email: e.target.value }));
                     setPrepared(false);
+                    setSubmittedId(null);
                   }}
                   placeholder="you@company.com"
+                  className="w-full h-10 px-3 bg-white border border-[#111111] focus:outline-2 focus:outline-offset-1 focus:outline-[#111111] text-sm text-[#111111] placeholder:text-[#737373]"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block space-y-1.5">
+                <span className="font-mono text-[10.5px] font-medium text-[#111111]">PHONE / WHATSAPP</span>
+                <input
+                  type="tel"
+                  maxLength={40}
+                  value={form.phone}
+                  onChange={(e) => {
+                    setForm((prev) => ({ ...prev, phone: e.target.value }));
+                    setPrepared(false);
+                    setSubmittedId(null);
+                  }}
+                  placeholder="+91 ..."
+                  className="w-full h-10 px-3 bg-white border border-[#111111] focus:outline-2 focus:outline-offset-1 focus:outline-[#111111] text-sm text-[#111111] placeholder:text-[#737373]"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="font-mono text-[10.5px] font-medium text-[#111111]">COMPANY / BRAND</span>
+                <input
+                  type="text"
+                  maxLength={140}
+                  value={form.company}
+                  onChange={(e) => {
+                    setForm((prev) => ({ ...prev, company: e.target.value }));
+                    setPrepared(false);
+                    setSubmittedId(null);
+                  }}
+                  placeholder="Optional"
                   className="w-full h-10 px-3 bg-white border border-[#111111] focus:outline-2 focus:outline-offset-1 focus:outline-[#111111] text-sm text-[#111111] placeholder:text-[#737373]"
                 />
               </label>
@@ -154,6 +231,7 @@ export function ContactPage() {
                 onChange={(e) => {
                   setForm((prev) => ({ ...prev, topic: e.target.value }));
                   setPrepared(false);
+                  setSubmittedId(null);
                 }}
                 className="w-full h-10 px-3 bg-white border border-[#111111] focus:outline-2 focus:outline-offset-1 focus:outline-[#111111] text-sm text-[#111111]"
               >
@@ -170,10 +248,12 @@ export function ContactPage() {
               <textarea
                 required
                 rows={5}
+                maxLength={5000}
                 value={form.message}
                 onChange={(e) => {
                   setForm((prev) => ({ ...prev, message: e.target.value }));
                   setPrepared(false);
+                  setSubmittedId(null);
                 }}
                 placeholder="Share scope, target market, timeline, and goals."
                 className="w-full p-3 bg-white border border-[#111111] focus:outline-2 focus:outline-offset-1 focus:outline-[#111111] text-sm text-[#111111] placeholder:text-[#737373] resize-y"
@@ -188,20 +268,23 @@ export function ContactPage() {
 
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#111111] text-white hover:bg-[#262626] transition-colors cursor-pointer"
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#111111] text-white hover:bg-[#262626] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
-              Prepare Email Draft
+              {submitting ? 'Submitting Inquiry...' : 'Submit Project Brief'}
             </button>
           </form>
 
           {prepared && (
             <div className="border border-[#111111] bg-[#fafafa] p-4 space-y-3">
               <div className="font-mono text-[11px] font-semibold text-[#111111]">
-                DRAFT READY TO SEND
+                {submittedId ? `INQUIRY RECEIVED · REF ${submittedId.slice(-6).toUpperCase()}` : 'EMAIL DRAFT READY'}
               </div>
               <p className="text-xs text-[#404040] leading-relaxed">
-                Open your default email app with the prefilled brief below, or copy the text to send from webmail.
+                {submittedId
+                  ? 'Your brief has been logged securely for follow-up. You can also send a direct copy via your email app below.'
+                  : 'Open your default email app with the prefilled brief below, or copy the text to send from webmail.'}
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <a

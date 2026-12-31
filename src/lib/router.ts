@@ -8,6 +8,7 @@ export type RouteMatch =
   | { page: 'contact' }
   | { page: 'privacy' }
   | { page: 'terms' }
+  | { page: 'admin' }
   | { page: 'not-found'; path: string };
 
 /**
@@ -43,6 +44,9 @@ export function parseRoute(pathname: string): RouteMatch {
   }
   if (clean === '/terms' || clean === '/terms-and-conditions') {
     return { page: 'terms' };
+  }
+  if (clean === '/console-im-ops') {
+    return { page: 'admin' };
   }
 
   return { page: 'not-found', path: clean };
@@ -87,6 +91,8 @@ export function buildDocumentTitle(baseName: string, route: RouteMatch, detailTi
       return `Privacy Policy | ${baseName}`;
     case 'terms':
       return `Terms & Conditions | ${baseName}`;
+    case 'admin':
+      return 'Operations Console';
     case 'not-found':
       return `Page Not Found | ${baseName}`;
   }

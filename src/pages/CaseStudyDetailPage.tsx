@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { CASE_STUDIES, getCaseStudyBySlug } from '@/src/lib/site-content';
+import { useCms } from '@/src/lib/cms-context';
+import { parseFaqText } from '@/src/lib/seo-engine';
 import { MediaFrame } from '@/src/components/MediaFrame';
 
 interface CaseStudyDetailPageProps {
@@ -8,7 +9,8 @@ interface CaseStudyDetailPageProps {
 }
 
 export function CaseStudyDetailPage({ slug, onNavigate }: CaseStudyDetailPageProps) {
-  const cs = getCaseStudyBySlug(slug);
+  const { caseStudies } = useCms();
+  const cs = caseStudies.find((item) => item.slug === slug);
 
   if (!cs) {
     return (
@@ -31,9 +33,10 @@ export function CaseStudyDetailPage({ slug, onNavigate }: CaseStudyDetailPagePro
     );
   }
 
-  const currentIndex = CASE_STUDIES.findIndex((item) => item.slug === cs.slug);
-  const prevStudy = currentIndex > 0 ? CASE_STUDIES[currentIndex - 1] : null;
-  const nextStudy = currentIndex < CASE_STUDIES.length - 1 ? CASE_STUDIES[currentIndex + 1] : null;
+  const currentIndex = caseStudies.findIndex((item) => item.slug === cs.slug);
+  const prevStudy = currentIndex > 0 ? caseStudies[currentIndex - 1] : null;
+  const nextStudy = currentIndex < caseStudies.length - 1 ? caseStudies[currentIndex + 1] : null;
+  const faqs = parseFaqText(cs.faqText);
 
   return (
     <article className="space-y-8 dwg-reveal">
@@ -145,6 +148,29 @@ export function CaseStudyDetailPage({ slug, onNavigate }: CaseStudyDetailPagePro
               ))}
             </ul>
           </section>
+
+          {cs.directAnswer && (
+            <section className="p-6 md:p-7 bg-[#fafafa] space-y-2">
+              <h2 className="font-mono text-[11px] font-semibold text-[#111111]">QUICK ANSWER</h2>
+              <p className="text-sm text-[#262626] leading-relaxed max-w-[68ch]">{cs.directAnswer}</p>
+            </section>
+          )}
+
+          {faqs.length > 0 && (
+            <section className="p-6 md:p-7 space-y-3">
+              <h2 className="font-mono text-xs font-semibold text-[#111111]">FREQUENTLY ASKED QUESTIONS</h2>
+              <div className="divide-y divide-[#d4d4d4] border border-[#d4d4d4]">
+                {faqs.map((faq) => (
+                  <details key={faq.question} className="p-4 bg-white">
+                    <summary className="text-sm font-medium text-[#111111] cursor-pointer">
+                      {faq.question}
+                    </summary>
+                    <p className="text-sm text-[#404040] leading-relaxed mt-2">{faq.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Technical Side Rail */}

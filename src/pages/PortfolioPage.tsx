@@ -4,11 +4,11 @@ import {
   INDIA_PROJECT_ROSTER,
   OVERSEAS_PROJECT_ROSTER,
   PORTFOLIO_TOTAL_SUMMARY,
-  WEB_BUILDS,
   type ProjectCategory,
 } from '@/src/lib/resume-data';
 import { computeCategoryCounts, filterWebBuilds } from '@/src/lib/resume-logic';
-import { CASE_STUDIES } from '@/src/lib/site-content';
+import { useCms } from '@/src/lib/cms-context';
+import { LiveText } from '@/src/components/LiveText';
 import { MediaFrame } from '@/src/components/MediaFrame';
 import { CreativeDesignsArchive } from '@/src/components/CreativeDesignsArchive';
 import { cn } from '@/src/lib/utils';
@@ -25,19 +25,20 @@ const CATEGORY_OPTIONS: { value: ProjectCategory; label: string }[] = [
 ];
 
 export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
+  const { portfolioBuilds, caseStudies } = useCms();
   const [category, setCategory] = useState<ProjectCategory>('all');
   const [query, setQuery] = useState('');
 
-  const counts = useMemo(() => computeCategoryCounts(WEB_BUILDS), []);
+  const counts = useMemo(() => computeCategoryCounts(portfolioBuilds), [portfolioBuilds]);
   const filtered = useMemo(
-    () => filterWebBuilds(WEB_BUILDS, category, query),
-    [category, query],
+    () => filterWebBuilds(portfolioBuilds, category, query),
+    [portfolioBuilds, category, query],
   );
 
-  const flagshipSoftware = CASE_STUDIES.filter((cs) => cs.category === 'software');
+  const flagshipSoftware = caseStudies.filter((cs) => cs.category === 'software');
 
   const findCaseStudyByBuildId = (buildId: string) =>
-    CASE_STUDIES.find((cs) => cs.linkedWebBuildId === buildId);
+    caseStudies.find((cs) => cs.linkedWebBuildId === buildId);
 
   return (
     <div className="space-y-8 dwg-reveal">
@@ -48,10 +49,21 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
             SHEET P01 · {PORTFOLIO_TOTAL_SUMMARY.totalLabel} TOTAL PROJECTS · MAY TO DEC 2026 HIGHLIGHTS
           </div>
           <h1 className="text-[clamp(1.85rem,3.2vw,2.6rem)] font-semibold tracking-tight leading-[1.08] text-[#111111] text-balance">
-            Selected Portfolio &amp; Live Builds
+            <LiveText
+              editKey="portfolio_title"
+              page="portfolio"
+              label="Portfolio Page Title"
+              defaultValue="Selected Portfolio & Live Builds"
+            />
           </h1>
           <p className="text-sm text-[#404040] leading-relaxed">
-            Production ERPs, multi-tenant SaaS products, and live client websites built across India, the US, the UK, and the UAE. Hover any image to view its true color.
+            <LiveText
+              editKey="portfolio_intro"
+              page="portfolio"
+              label="Portfolio Intro Copy"
+              defaultValue="Production ERPs, multi-tenant SaaS products, and live client websites built across India, the US, the UK, and the UAE. Hover any image to view its true color."
+              multiline
+            />
           </p>
         </div>
 
@@ -180,7 +192,7 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#111111] pb-2">
           <h2 className="font-mono text-xs font-semibold text-[#111111]">
-            02. LIVE WEB BUILDS &amp; REVAMPS (6)
+            02. LIVE WEB BUILDS &amp; REVAMPS ({portfolioBuilds.length})
           </h2>
           <span className="font-mono text-[11px] text-[#666666]">
             May to Dec 2026 deployments

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { CASE_STUDIES, type CaseStudyCategory } from '@/src/lib/site-content';
+import { type CaseStudyCategory } from '@/src/lib/site-content';
+import { useCms } from '@/src/lib/cms-context';
 import { MediaFrame } from '@/src/components/MediaFrame';
 import { cn } from '@/src/lib/utils';
 
@@ -16,24 +17,25 @@ const CATEGORIES: { value: CaseStudyCategory; label: string }[] = [
 ];
 
 export function CaseStudiesPage({ onNavigate }: CaseStudiesPageProps) {
+  const { caseStudies } = useCms();
   const [category, setCategory] = useState<CaseStudyCategory>('all');
 
   const counts = useMemo(() => {
     const out: Record<CaseStudyCategory, number> = {
-      all: CASE_STUDIES.length,
+      all: caseStudies.length,
       software: 0,
       web: 0,
       growth: 0,
     };
-    for (const item of CASE_STUDIES) {
+    for (const item of caseStudies) {
       out[item.category] += 1;
     }
     return out;
-  }, []);
+  }, [caseStudies]);
 
   const filtered = useMemo(
-    () => (category === 'all' ? CASE_STUDIES : CASE_STUDIES.filter((cs) => cs.category === category)),
-    [category],
+    () => (category === 'all' ? caseStudies : caseStudies.filter((cs) => cs.category === category)),
+    [caseStudies, category],
   );
 
   const [lead, ...rest] = filtered;
@@ -44,7 +46,7 @@ export function CaseStudiesPage({ onNavigate }: CaseStudiesPageProps) {
       <section className="dwg-frame bg-white p-6 md:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="space-y-2.5 max-w-2xl">
           <div className="font-mono text-[11px] text-[#525252]">
-            SHEET CS00 · {CASE_STUDIES.length} DOCUMENTED CASE STUDIES · SOFTWARE, WEB &amp; GROWTH
+            SHEET CS00 · {caseStudies.length} DOCUMENTED CASE STUDIES · SOFTWARE, WEB &amp; GROWTH
           </div>
           <h1 className="text-[clamp(1.85rem,3.2vw,2.6rem)] font-semibold tracking-tight leading-[1.08] text-[#111111] text-balance">
             Case Studies &amp; Recent Projects
