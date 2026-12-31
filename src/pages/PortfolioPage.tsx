@@ -10,6 +10,7 @@ import {
 import { computeCategoryCounts, filterWebBuilds } from '@/src/lib/resume-logic';
 import { CASE_STUDIES } from '@/src/lib/site-content';
 import { MediaFrame } from '@/src/components/MediaFrame';
+import { CreativeDesignsArchive } from '@/src/components/CreativeDesignsArchive';
 import { cn } from '@/src/lib/utils';
 
 interface PortfolioPageProps {
@@ -65,6 +66,12 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
           >
             Read Case Studies
             <ArrowRight className="w-3.5 h-3.5" />
+          </a>
+          <a
+            href="#creative-designs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[#111111] text-[#111111] hover:bg-[#fafafa] transition-colors whitespace-nowrap"
+          >
+            Creative Designs (100)
           </a>
           <a
             href="/contact"
@@ -347,6 +354,9 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
           </div>
         </div>
       </section>
+
+      {/* Cloudinary Creative Designs Archive */}
+      <CreativeDesignsArchive />
     </div>
   );
 }
