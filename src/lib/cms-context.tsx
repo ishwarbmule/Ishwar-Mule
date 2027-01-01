@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { WEB_BUILDS, type WebBuildItem } from '@/src/lib/resume-data';
 import {
   BLOG_POSTS,
@@ -7,15 +6,10 @@ import {
   type BlogPostRecord,
   type CaseStudyRecord,
 } from '@/src/lib/site-content';
-import { auth, googleProvider, isAdminEmail, testConnection } from '@/src/lib/firebase';
 import {
   deleteLiveEdit,
-  fetchLiveEdits,
-  fetchPageSeoList,
-  fetchPublicBlogPosts,
-  fetchPublicCaseStudies,
-  fetchPublicPortfolioItems,
-  fetchSiteSettings,
+  fetchPublicCmsBundle,
+  getAdminSession,
   upsertLiveEdit,
 } from '@/src/lib/cms-store';
 import {
@@ -40,7 +34,7 @@ export interface MergedCaseStudy extends CaseStudyRecord {
   jsonLdType?: string;
   faqText?: string;
   robotsIndex?: boolean;
-  fromFirestore?: boolean;
+  fromDatabase?: boolean;
 }
 
 export interface MergedBlogPost extends BlogPostRecord {
@@ -53,13 +47,14 @@ export interface MergedBlogPost extends BlogPostRecord {
   jsonLdType?: string;
   faqText?: string;
   robotsIndex?: boolean;
-  fromFirestore?: boolean;
+  fromDatabase?: boolean;
 }
 
 interface CmsContextValue {
   authReady: boolean;
-  user: User | null;
   isAdmin: boolean;
+  setAdminAuthenticated: (next: boolean) => void;
+  refreshAuthSession: () => Promise<boolean>;
   cmsLoaded: boolean;
   siteSettings: SiteSettingsRecord;
   pageSeoMap: Record<string, PageSeoRecord>;
@@ -73,10 +68,7 @@ interface CmsContextValue {
   getLiveText: (key: string, fallback: string) => string;
   saveLiveText: (edit: { key: string; page: string; label: string; value: string }) => Promise<void>;
   resetLiveText: (key: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
-  signOutUser: () => Promise<void>;
   reloadCms: () => Promise<void>;
-  getIdToken: () => Promise<string | null>;
 }
 
 const CmsContext = createContext<CmsContextValue | null>(null);
@@ -128,7 +120,7 @@ function mapCmsCaseStudy(doc: CaseStudyCmsRecord): MergedCaseStudy {
     jsonLdType: doc.jsonLdType,
     faqText: doc.faqText,
     robotsIndex: doc.robotsIndex,
-    fromFirestore: true,
+    fromDatabase: true,
   };
 }
 
@@ -167,13 +159,13 @@ function mapCmsBlogPost(doc: BlogCmsRecord): MergedBlogPost {
     jsonLdType: doc.jsonLdType,
     faqText: doc.faqText,
     robotsIndex: doc.robotsIndex,
-    fromFirestore: true,
+    fromDatabase: true,
   };
 }
 
 export function CmsProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [cmsLoaded, setCmsLoaded] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettingsRecord>(SITE_SETTINGS_DEFAULT);
   const [pageSeoList, setPageSeoList] = useState<PageSeoRecord[]>(PAGE_SEO_DEFAULTS);
@@ -183,48 +175,48 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const [liveEdits, setLiveEdits] = useState<Record<string, LiveEditRecord>>({});
   const [liveEditMode, setLiveEditModeState] = useState(false);
 
-  const isAdmin = useMemo(
-    () => isAdminEmail(user?.email, user?.emailVerified),
-    [user?.email, user?.emailVerified],
-  );
+  const setAdminAuthenticated = useCallback((next: boolean) => {
+    setIsAdmin(next);
+    if (!next) setLiveEditModeState(false);
+  }, []);
+
+  const refreshAuthSession = useCallback(async () => {
+    try {
+      const session = await getAdminSession();
+      setAdminAuthenticated(Boolean(session.authenticated));
+      return Boolean(session.authenticated);
+    } catch {
+      setAdminAuthenticated(false);
+      return false;
+    } finally {
+      setAuthReady(true);
+    }
+  }, [setAdminAuthenticated]);
 
   useEffect(() => {
-    void testConnection();
-    const unsub = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
-      setAuthReady(true);
-      if (!isAdminEmail(nextUser?.email, nextUser?.emailVerified)) {
-        setLiveEditModeState(false);
-      }
-    });
-    return () => unsub();
-  }, []);
+    void refreshAuthSession();
+  }, [refreshAuthSession]);
 
   const reloadCms = useCallback(async () => {
     try {
-      const [settings, pages, portfolio, cases, blogs, edits] = await Promise.all([
-        fetchSiteSettings().catch(() => SITE_SETTINGS_DEFAULT),
-        fetchPageSeoList().catch(() => []),
-        fetchPublicPortfolioItems().catch(() => []),
-        fetchPublicCaseStudies().catch(() => []),
-        fetchPublicBlogPosts().catch(() => []),
-        fetchLiveEdits().catch(() => []),
-      ]);
-      setSiteSettings(settings);
-      if (pages.length > 0) {
+      const bundle = await fetchPublicCmsBundle();
+      setSiteSettings(bundle.settings);
+      if (bundle.pageSeo.length > 0) {
         const merged = new Map<string, PageSeoRecord>();
         for (const def of PAGE_SEO_DEFAULTS) merged.set(def.pageKey, def);
-        for (const p of pages) merged.set(p.pageKey, p);
+        for (const p of bundle.pageSeo) merged.set(p.pageKey, p);
         setPageSeoList(Array.from(merged.values()));
       } else {
         setPageSeoList(PAGE_SEO_DEFAULTS);
       }
-      setPortfolioRecords(portfolio);
-      setCaseStudyRecords(cases);
-      setBlogRecords(blogs);
+      setPortfolioRecords(bundle.portfolioItems);
+      setCaseStudyRecords(bundle.caseStudies);
+      setBlogRecords(bundle.blogPosts);
       const editMap: Record<string, LiveEditRecord> = {};
-      for (const e of edits) editMap[e.key] = e;
+      for (const e of bundle.liveEdits) editMap[e.key] = e;
       setLiveEdits(editMap);
+    } catch {
+      // Keep bundled defaults visible if API is temporarily unreachable
     } finally {
       setCmsLoaded(true);
     }
@@ -264,7 +256,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
 
   const caseStudies = useMemo<MergedCaseStudy[]>(() => {
     const map = new Map<string, MergedCaseStudy>();
-    for (const c of CASE_STUDIES) map.set(c.slug, { ...c, fromFirestore: false });
+    for (const c of CASE_STUDIES) map.set(c.slug, { ...c, fromDatabase: false });
     for (const doc of caseStudyRecords) {
       map.set(doc.slug, mapCmsCaseStudy(doc));
     }
@@ -273,7 +265,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
 
   const blogPosts = useMemo<MergedBlogPost[]>(() => {
     const map = new Map<string, MergedBlogPost>();
-    for (const p of BLOG_POSTS) map.set(p.slug, { ...p, fromFirestore: false });
+    for (const p of BLOG_POSTS) map.set(p.slug, { ...p, fromDatabase: false });
     for (const doc of blogRecords) {
       map.set(doc.slug, mapCmsBlogPost(doc));
     }
@@ -290,23 +282,23 @@ export function CmsProvider({ children }: { children: ReactNode }) {
 
   const saveLiveText = useCallback(
     async (edit: { key: string; page: string; label: string; value: string }) => {
-      if (!user || !isAdmin) throw new Error('Admin access required.');
-      await upsertLiveEdit(edit, user.uid);
+      if (!isAdmin) throw new Error('Admin access required.');
+      await upsertLiveEdit(edit);
       setLiveEdits((prev) => ({
         ...prev,
         [edit.key]: {
           ...edit,
           updatedAt: new Date().toISOString(),
-          updatedBy: user.uid,
+          updatedBy: 'admin',
         },
       }));
     },
-    [user, isAdmin],
+    [isAdmin],
   );
 
   const resetLiveText = useCallback(
     async (key: string) => {
-      if (!user || !isAdmin) throw new Error('Admin access required.');
+      if (!isAdmin) throw new Error('Admin access required.');
       await deleteLiveEdit(key);
       setLiveEdits((prev) => {
         const next = { ...prev };
@@ -314,7 +306,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         return next;
       });
     },
-    [user, isAdmin],
+    [isAdmin],
   );
 
   const setLiveEditMode = useCallback(
@@ -325,25 +317,12 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     [isAdmin],
   );
 
-  const signInWithGoogle = useCallback(async () => {
-    await signInWithPopup(auth, googleProvider);
-  }, []);
-
-  const signOutUser = useCallback(async () => {
-    setLiveEditModeState(false);
-    await signOut(auth);
-  }, []);
-
-  const getIdToken = useCallback(async () => {
-    if (!auth.currentUser) return null;
-    return auth.currentUser.getIdToken();
-  }, []);
-
   const value = useMemo<CmsContextValue>(
     () => ({
       authReady,
-      user,
       isAdmin,
+      setAdminAuthenticated,
+      refreshAuthSession,
       cmsLoaded,
       siteSettings,
       pageSeoMap,
@@ -357,15 +336,13 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       getLiveText,
       saveLiveText,
       resetLiveText,
-      signInWithGoogle,
-      signOutUser,
       reloadCms,
-      getIdToken,
     }),
     [
       authReady,
-      user,
       isAdmin,
+      setAdminAuthenticated,
+      refreshAuthSession,
       cmsLoaded,
       siteSettings,
       pageSeoMap,
@@ -379,10 +356,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       getLiveText,
       saveLiveText,
       resetLiveText,
-      signInWithGoogle,
-      signOutUser,
       reloadCms,
-      getIdToken,
     ],
   );
 

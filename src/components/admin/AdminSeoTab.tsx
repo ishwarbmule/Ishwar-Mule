@@ -42,7 +42,7 @@ export function AdminSeoTab({
   onSyncSeo,
   onNotify,
 }: AdminSeoTabProps) {
-  const { siteSettings, pageSeoMap, reloadCms, getIdToken, user } = useCms();
+  const { siteSettings, pageSeoMap, reloadCms } = useCms();
 
   const [settingsForm, setSettingsForm] = useState<SiteSettingsRecord>(siteSettings);
   const [selectedPageKey, setSelectedPageKey] = useState<string>('home');
@@ -104,17 +104,15 @@ export function AdminSeoTab({
       });
       await reloadCms();
       const sync = await onSyncSeo();
-      if (user) {
-        await recordIndexingLog({
-          action: 'sitemap_refresh',
-          urlCount: sync.urlCount || 0,
-          target: 'robots.txt / sitemap.xml / llms.txt',
-          status: 'ok',
-          detail: 'Updated global SEO, verification codes, and AI crawler settings.',
-          createdBy: user.uid,
-        });
-        await onReloadLogs();
-      }
+      await recordIndexingLog({
+        action: 'sitemap_refresh',
+        urlCount: sync.urlCount || 0,
+        target: 'robots.txt / sitemap.xml / llms.txt',
+        status: 'ok',
+        detail: 'Updated global SEO, verification codes, and AI crawler settings.',
+        createdBy: 'admin',
+      });
+      await onReloadLogs();
       await loadPreview(previewKind);
       onNotify('Saved global visibility settings and rebuilt robots.txt / sitemap.xml.');
     } catch (error) {
@@ -132,17 +130,15 @@ export function AdminSeoTab({
       await savePageSeo(pageForm);
       await reloadCms();
       const sync = await onSyncSeo();
-      if (user) {
-        await recordIndexingLog({
-          action: 'sitemap_refresh',
-          urlCount: sync.urlCount || 0,
-          target: pageForm.path,
-          status: 'ok',
-          detail: `Updated SEO/AEO/GEO/GSO/AIO settings for ${pageForm.label}.`,
-          createdBy: user.uid,
-        });
-        await onReloadLogs();
-      }
+      await recordIndexingLog({
+        action: 'sitemap_refresh',
+        urlCount: sync.urlCount || 0,
+        target: pageForm.path,
+        status: 'ok',
+        detail: `Updated SEO/AEO/GEO/GSO/AIO settings for ${pageForm.label}.`,
+        createdBy: 'admin',
+      });
+      await onReloadLogs();
       await loadPreview('sitemap');
       onNotify(`Saved SEO configuration for ${pageForm.label}.`);
     } catch (error) {
@@ -158,17 +154,15 @@ export function AdminSeoTab({
     try {
       const sync = await onSyncSeo();
       await loadPreview(previewKind);
-      if (user) {
-        await recordIndexingLog({
-          action: 'sitemap_refresh',
-          urlCount: sync.urlCount || 0,
-          target: 'sitemap.xml',
-          status: 'ok',
-          detail: sync.message || 'Manual sitemap rebuild completed.',
-          createdBy: user.uid,
-        });
-        await onReloadLogs();
-      }
+      await recordIndexingLog({
+        action: 'sitemap_refresh',
+        urlCount: sync.urlCount || 0,
+        target: 'sitemap.xml',
+        status: 'ok',
+        detail: sync.message || 'Manual sitemap rebuild completed.',
+        createdBy: 'admin',
+      });
+      await onReloadLogs();
       onNotify(sync.message || 'Sitemap rebuilt.');
     } catch (error) {
       setErr(error instanceof Error ? error.message : 'Refresh failed.');
@@ -181,35 +175,29 @@ export function AdminSeoTab({
     setSaving(true);
     setErr(null);
     try {
-      const token = await getIdToken();
-      if (!token) throw new Error('Sign in required.');
-      const res = await pingIndexNow(token, []);
-      if (user) {
-        await recordIndexingLog({
-          action: 'indexnow_ping',
-          urlCount: res.submitted || 0,
-          target: 'api.indexnow.org',
-          status: res.ok ? 'ok' : 'warning',
-          detail: res.message || `HTTP ${res.status}`,
-          createdBy: user.uid,
-        });
-        await onReloadLogs();
-      }
+      const res = await pingIndexNow([]);
+      await recordIndexingLog({
+        action: 'indexnow_ping',
+        urlCount: res.submitted || 0,
+        target: 'api.indexnow.org',
+        status: res.ok ? 'ok' : 'warning',
+        detail: res.message || `HTTP ${res.status}`,
+        createdBy: 'admin',
+      });
+      await onReloadLogs();
       onNotify(res.message || 'IndexNow ping sent.');
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'IndexNow ping failed.';
       setErr(msg);
-      if (user) {
-        await recordIndexingLog({
-          action: 'indexnow_ping',
-          urlCount: 0,
-          target: 'api.indexnow.org',
-          status: 'error',
-          detail: msg,
-          createdBy: user.uid,
-        });
-        await onReloadLogs();
-      }
+      await recordIndexingLog({
+        action: 'indexnow_ping',
+        urlCount: 0,
+        target: 'api.indexnow.org',
+        status: 'error',
+        detail: msg,
+        createdBy: 'admin',
+      }).catch(() => undefined);
+      await onReloadLogs();
     } finally {
       setSaving(false);
     }

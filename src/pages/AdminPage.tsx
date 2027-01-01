@@ -14,7 +14,6 @@ import {
   Menu,
   Pencil,
   RefreshCw,
-  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -66,23 +65,15 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[]
 ];
 
 export function AdminPage({ onNavigate }: AdminPageProps) {
-  const {
-    authReady,
-    user,
-    isAdmin,
-    signInWithGoogle,
-    signOutUser,
-    reloadCms,
-    getIdToken,
-    siteSettings,
-  } = useCms();
+  const { setAdminAuthenticated, reloadCms, siteSettings } = useCms();
 
-  // Layer 1: Password session state
+  // Password session state
   const [sessionReady, setSessionReady] = useState(false);
   const [pwUnlocked, setPwUnlocked] = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [passwordSource, setPasswordSource] = useState<'env' | 'session-setup' | 'unset'>('unset');
   const [cloudinaryConfigured, setCloudinaryConfigured] = useState(false);
+  const [databaseConfigured, setDatabaseConfigured] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [confirmInput, setConfirmInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -110,23 +101,26 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     try {
       const s = await getAdminSession();
       setPwUnlocked(s.authenticated);
+      setAdminAuthenticated(s.authenticated);
       setNeedsSetup(s.needsSetup);
       setPasswordSource(s.passwordSource);
       setCloudinaryConfigured(s.cloudinaryConfigured);
+      setDatabaseConfigured(s.databaseConfigured);
     } catch {
       setPwUnlocked(false);
+      setAdminAuthenticated(false);
       setAuthError('Could not verify console session with the server.');
     } finally {
       setSessionReady(true);
     }
-  }, []);
+  }, [setAdminAuthenticated]);
 
   useEffect(() => {
     void checkSession();
   }, [checkSession]);
 
   const loadAdminData = useCallback(async () => {
-    if (!pwUnlocked || !isAdmin) return;
+    if (!pwUnlocked) return;
     setLoading(true);
     setErr(null);
     try {
@@ -147,19 +141,17 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     } finally {
       setLoading(false);
     }
-  }, [pwUnlocked, isAdmin]);
+  }, [pwUnlocked]);
 
   useEffect(() => {
-    if (pwUnlocked && authReady && isAdmin) {
+    if (pwUnlocked) {
       void loadAdminData();
     }
-  }, [pwUnlocked, authReady, isAdmin, loadAdminData]);
+  }, [pwUnlocked, loadAdminData]);
 
   const syncServerSeo = useCallback(async () => {
-    const token = await getIdToken();
-    if (!token) return {};
-    return refreshServerSeoCache(token);
-  }, [getIdToken]);
+    return refreshServerSeoCache();
+  }, []);
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -208,8 +200,8 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
 
   const handleLockAndSignOut = async () => {
     await logoutAdminPassword();
-    if (user) await signOutUser();
     setPwUnlocked(false);
+    setAdminAuthenticated(false);
     setLeads([]);
     setPortfolioItems([]);
     setCaseStudies([]);
@@ -351,70 +343,6 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     );
   }
 
-  // Layer 2: Verified Google Admin Sign-In for Firestore + Cloudinary
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-[#f4f5f7] text-slate-700 flex items-center justify-center p-6">
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <RefreshCw className="w-4 h-4 animate-spin" />
-          Checking administrator session...
-        </div>
-      </div>
-    );
-  }
-
-  if (!user || !isAdmin) {
-    return (
-      <div className="min-h-screen bg-[#f4f5f7] text-slate-900 flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 sm:p-8 shadow-sm space-y-5 text-center">
-          <div className="w-11 h-11 rounded-lg bg-slate-900 text-white flex items-center justify-center mx-auto">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div className="space-y-1.5">
-            <div className="font-mono text-[10.5px] uppercase tracking-wider text-slate-500">
-              {user ? 'UNAUTHORIZED ACCOUNT' : 'STEP 2 OF 2 · DATA ACCESS'}
-            </div>
-            <h1 className="text-lg font-semibold text-slate-900">
-              {user ? 'Switch Google Account' : 'Verify Administrator Google Account'}
-            </h1>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              {user
-                ? `Signed in as ${user.email}. Only the verified site administrator can read leads, write CMS records, or upload media to Cloudinary.`
-                : 'Console unlocked. Sign in with the verified administrator Google account to load Firestore leads, edit content, and upload images to Cloudinary.'}
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            {!user ? (
-              <button
-                type="button"
-                onClick={() => void signInWithGoogle()}
-                className="w-full h-10 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer"
-              >
-                Sign in with Google
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void signOutUser()}
-                className="w-full h-10 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer"
-              >
-                Sign out of Google
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void handleLockAndSignOut()}
-              className="w-full h-9 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
-            >
-              Lock Console
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const sidebarContent = (
     <div className="flex flex-col h-full bg-[#0f1115] text-slate-300">
       <div className="h-14 px-5 border-b border-slate-800 flex items-center justify-between shrink-0">
@@ -488,8 +416,10 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
 
       <div className="p-3 border-t border-slate-800 space-y-2 shrink-0">
         <div className="px-2.5 py-2 rounded-md bg-slate-900/90 border border-slate-800">
-          <div className="text-[10px] font-mono text-slate-400 uppercase">Signed In</div>
-          <div className="text-[11px] font-medium text-white truncate mt-0.5">{user.email}</div>
+          <div className="text-[10px] font-mono text-slate-400 uppercase">Session Active</div>
+          <div className="text-[11px] font-medium text-white truncate mt-0.5">
+            {databaseConfigured ? 'Neon PostgreSQL' : 'Database Unconfigured'}
+          </div>
         </div>
         <button
           type="button"
@@ -683,6 +613,23 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                         className={cn(
                           'w-4 h-4 shrink-0 mt-0.5',
                           passwordSource === 'env' ? 'text-emerald-600' : 'text-amber-500',
+                        )}
+                      />
+                    </div>
+
+                    <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-slate-100">
+                      <div>
+                        <div className="font-medium text-slate-900">Neon PostgreSQL Database</div>
+                        <div className="text-[11px] text-slate-500">
+                          {databaseConfigured
+                            ? 'DATABASE_URL configured with 8 normalized tables.'
+                            : 'Add DATABASE_URL in environment variables to persist CMS data.'}
+                        </div>
+                      </div>
+                      <CheckCircle2
+                        className={cn(
+                          'w-4 h-4 shrink-0 mt-0.5',
+                          databaseConfigured ? 'text-emerald-600' : 'text-amber-500',
                         )}
                       />
                     </div>

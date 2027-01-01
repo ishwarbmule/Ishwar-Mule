@@ -1,61 +1,37 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import express, { type Request, type Response, type NextFunction, type Express } from 'express';
 import {
-  ADMIN_EMAIL,
   ADMIN_ROUTE_PATH,
   buildLlmsTxt,
   buildRobotsTxt,
   buildSitemapXml,
   extractSitemapUrls,
+  isValidClarityId,
   isValidDocId,
+  isValidGa4Id,
+  isValidGtmId,
   isValidIndexNowKey,
   normalizeSiteUrl,
   PAGE_SEO_DEFAULTS,
   SITE_SETTINGS_DEFAULT,
+  slugifyId,
   type PageSeoRecord,
   type SiteSettingsRecord,
 } from './src/lib/seo-engine';
-
-interface FirebaseConfigFile {
-  projectId: string;
-  apiKey: string;
-  firestoreDatabaseId: string;
-}
-
-function loadFirebaseConfig(): FirebaseConfigFile {
-  const fromEnv: Partial<FirebaseConfigFile> = {
-    projectId: (process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || '').trim() || undefined,
-    apiKey: (process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || '').trim() || undefined,
-    firestoreDatabaseId:
-      (process.env.FIREBASE_DATABASE_ID || process.env.VITE_FIREBASE_DATABASE_ID || '').trim() || undefined,
-  };
-
-  let fileCfg: Partial<FirebaseConfigFile> = {};
-  const candidates = [
-    path.resolve(process.cwd(), 'firebase-applet-config.json'),
-    path.resolve(process.cwd(), '../firebase-applet-config.json'),
-  ];
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      fileCfg = JSON.parse(fs.readFileSync(candidate, 'utf-8')) as FirebaseConfigFile;
-      break;
-    }
-  }
-
-  const projectId = fromEnv.projectId || fileCfg.projectId || '';
-  const apiKey = fromEnv.apiKey || fileCfg.apiKey || '';
-  const firestoreDatabaseId = fromEnv.firestoreDatabaseId || fileCfg.firestoreDatabaseId || '(default)';
-  return { projectId, apiKey, firestoreDatabaseId };
-}
-
-const firebaseConfig = loadFirebaseConfig();
-
-const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-  firebaseConfig.projectId,
-)}/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}/documents`;
+import {
+  ensureSchema,
+  getSql,
+  isDatabaseConfigured,
+  mapBlogRow,
+  mapCaseStudyRow,
+  mapIndexingLogRow,
+  mapLeadRow,
+  mapLiveEditRow,
+  mapPageSeoRow,
+  mapPortfolioRow,
+  mapSiteSettingsRow,
+} from './src/lib/neon-db';
 
 const BUNDLED_CASE_STUDY_SLUGS = [
   'dmk-mart-erp',
@@ -92,11 +68,55 @@ const ALLOWED_IMAGE_MIME = new Map<string, string>([
 const ALLOWED_UPLOAD_FOLDERS = new Set(['portfolio', 'case-studies', 'blogs', 'seo-og']);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+const LEAD_STATUSES = new Set(['new', 'contacted', 'qualified', 'proposal', 'won', 'lost', 'archived']);
+const LEAD_PRIORITIES = new Set(['low', 'medium', 'high']);
+const PORTFOLIO_CATEGORIES = new Set(['erp-saas', 'commerce-brand', 'institutional']);
+const CASE_CATEGORIES = new Set(['software', 'web', 'growth']);
+const CASE_JSON_LD_TYPES = new Set(['CreativeWork', 'SoftwareApplication', 'Article']);
+const BLOG_CATEGORIES = new Set(['seo-ai', 'engineering', 'growth', 'newsroom']);
+const BLOG_JSON_LD_TYPES = new Set(['BlogPosting', 'Article', 'TechArticle', 'NewsArticle']);
+const CHANGE_FREQS = new Set(['daily', 'weekly', 'monthly', 'yearly']);
+const PUBLISH_STATUSES = new Set(['published', 'draft']);
+const INDEXING_ACTIONS = new Set(['sitemap_refresh', 'indexnow_ping', 'manual_console_check']);
+const INDEXING_STATUSES = new Set(['ok', 'warning', 'error']);
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 // Optional first-run fallback credential hash held strictly in server memory when
 // ADMIN_PANEL_PASSWORD env secret is not yet configured. A configured env secret
 // always overrides this fallback. On Vercel serverless, set ADMIN_PANEL_PASSWORD
 // in Project Settings > Environment Variables for persistence across cold starts.
 let claimedPasswordHash: { salt: Buffer; hash: Buffer } | null = null;
+
+function clamp(val: unknown, max: number): string {
+  return typeof val === 'string' ? val.trim().slice(0, max) : '';
+}
+
+function cleanOptional(val: unknown, max: number): string | null {
+  const c = clamp(val, max);
+  return c.length > 0 ? c : null;
+}
+
+function cleanStringArray(val: unknown, maxItems: number, maxLen = 240): string[] {
+  if (!Array.isArray(val)) return [];
+  return val
+    .map((item) => clamp(item, maxLen))
+    .filter((item) => item.length > 0)
+    .slice(0, maxItems);
+}
+
+function cleanMetrics(val: unknown): Array<{ label: string; value: string; note?: string }> {
+  if (!Array.isArray(val)) return [];
+  return val
+    .filter((m): m is Record<string, unknown> => Boolean(m) && typeof m === 'object')
+    .map((m) => ({
+      label: clamp(m.label, 60),
+      value: clamp(m.value, 40),
+      note: clamp(m.note, 120) || undefined,
+    }))
+    .filter((m) => m.label.length > 0 && m.value.length > 0)
+    .slice(0, 8);
+}
 
 function getSessionSecret(): Buffer {
   const configured = (process.env.ADMIN_SESSION_SECRET || '').trim();
@@ -258,6 +278,35 @@ function hasValidPasswordSession(req: Request): boolean {
   return false;
 }
 
+function requireAdmin(req: Request, res: Response): boolean {
+  res.setHeader('Cache-Control', 'no-store, private');
+  if (!verifySameOriginOrHeader(req)) {
+    res.status(403).json({ error: 'Invalid request origin.' });
+    return false;
+  }
+  if (!hasValidPasswordSession(req)) {
+    res.status(401).json({ error: 'Operations console authentication required.' });
+    return false;
+  }
+  return true;
+}
+
+function requireDatabase(res: Response): boolean {
+  if (!isDatabaseConfigured()) {
+    res.status(503).json({
+      error: 'DATABASE_URL is not configured on the server. Add your Neon PostgreSQL connection string.',
+    });
+    return false;
+  }
+  return true;
+}
+
+function handleDbError(res: Response, err: unknown, context: string): void {
+  const msg = err instanceof Error ? err.message : 'Unknown database error';
+  console.error(`[neon-db] ${context}: ${msg}`);
+  res.status(500).json({ error: 'Database operation failed. Check server logs.' });
+}
+
 interface SeoSnapshot {
   fetchedAt: number;
   settings: SiteSettingsRecord;
@@ -273,78 +322,8 @@ interface SeoSnapshot {
 const CACHE_TTL_MS = 30_000;
 let cachedSnapshot: SeoSnapshot | null = null;
 
-type FirestoreValue = {
-  stringValue?: string;
-  booleanValue?: boolean;
-  integerValue?: string;
-  doubleValue?: number;
-  timestampValue?: string;
-};
-
-interface FirestoreDoc {
-  name: string;
-  fields?: Record<string, FirestoreValue>;
-  updateTime?: string;
-}
-
-function readStr(fields: Record<string, FirestoreValue> | undefined, key: string): string | undefined {
-  const val = fields?.[key];
-  if (!val) return undefined;
-  return typeof val.stringValue === 'string' ? val.stringValue : undefined;
-}
-
-function readBool(fields: Record<string, FirestoreValue> | undefined, key: string, fallback: boolean): boolean {
-  const val = fields?.[key];
-  if (!val || typeof val.booleanValue !== 'boolean') return fallback;
-  return val.booleanValue;
-}
-
-function readTime(fields: Record<string, FirestoreValue> | undefined, key: string, fallback?: string): string | undefined {
-  const val = fields?.[key];
-  if (val?.timestampValue) return val.timestampValue;
-  return fallback;
-}
-
-function docIdFromName(name: string): string {
-  const parts = name.split('/');
-  return parts[parts.length - 1] || '';
-}
-
-async function fetchJsonSafe<T>(url: string, init?: RequestInit): Promise<T | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(url, { ...init, signal: controller.signal });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function fetchPublishedCollection(collectionId: string): Promise<FirestoreDoc[]> {
-  if (!firebaseConfig.projectId) return [];
-  const data = await fetchJsonSafe<Array<{ document?: FirestoreDoc }>>(`${FIRESTORE_BASE}:runQuery`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: 'publishStatus' },
-            op: 'EQUAL',
-            value: { stringValue: 'published' },
-          },
-        },
-        limit: 200,
-      },
-    }),
-  });
-  if (!Array.isArray(data)) return [];
-  return data.map((row) => row.document).filter((d): d is FirestoreDoc => Boolean(d));
+function invalidateSeoCache(): void {
+  cachedSnapshot = null;
 }
 
 async function loadSeoSnapshot(forceRefresh = false): Promise<SeoSnapshot> {
@@ -352,75 +331,49 @@ async function loadSeoSnapshot(forceRefresh = false): Promise<SeoSnapshot> {
     return cachedSnapshot;
   }
 
-  const [settingsDoc, pageListResp, caseDocs, blogDocs] = await Promise.all([
-    firebaseConfig.projectId
-      ? fetchJsonSafe<FirestoreDoc>(`${FIRESTORE_BASE}/siteSettings/global`)
-      : Promise.resolve(null),
-    firebaseConfig.projectId
-      ? fetchJsonSafe<{ documents?: FirestoreDoc[] }>(`${FIRESTORE_BASE}/pageSeo?pageSize=50`)
-      : Promise.resolve(null),
-    fetchPublishedCollection('caseStudies'),
-    fetchPublishedCollection('blogPosts'),
-  ]);
-
-  const sf = settingsDoc?.fields;
   const fallbackSiteUrl = (process.env.APP_URL || '').trim() || SITE_SETTINGS_DEFAULT.siteUrl;
-  const settings: SiteSettingsRecord = {
-    ...SITE_SETTINGS_DEFAULT,
-    siteUrl: readStr(sf, 'siteUrl') || fallbackSiteUrl,
-    siteName: readStr(sf, 'siteName') || SITE_SETTINGS_DEFAULT.siteName,
-    ownerName: readStr(sf, 'ownerName') || SITE_SETTINGS_DEFAULT.ownerName,
-    defaultOgImage: readStr(sf, 'defaultOgImage') || '',
-    googleSiteVerification: readStr(sf, 'googleSiteVerification') || '',
-    bingSiteVerification: readStr(sf, 'bingSiteVerification') || '',
-    yandexSiteVerification: readStr(sf, 'yandexSiteVerification') || '',
-    ga4MeasurementId: readStr(sf, 'ga4MeasurementId') || '',
-    gtmContainerId: readStr(sf, 'gtmContainerId') || '',
-    clarityProjectId: readStr(sf, 'clarityProjectId') || '',
-    indexNowKey: readStr(sf, 'indexNowKey') || '',
-    allowAiCrawlers: readBool(sf, 'allowAiCrawlers', SITE_SETTINGS_DEFAULT.allowAiCrawlers),
-    robotsExtra: readStr(sf, 'robotsExtra') || '',
-    llmsSummary: readStr(sf, 'llmsSummary') || SITE_SETTINGS_DEFAULT.llmsSummary,
-    organizationSchemaName:
-      readStr(sf, 'organizationSchemaName') || SITE_SETTINGS_DEFAULT.organizationSchemaName,
-    updatedAt: readTime(sf, 'updatedAt', settingsDoc?.updateTime),
-  };
+  let settingsRow: Record<string, unknown> | undefined;
+  let pageRows: Record<string, unknown>[] = [];
+  let caseRows: Record<string, unknown>[] = [];
+  let blogRows: Record<string, unknown>[] = [];
+
+  if (isDatabaseConfigured()) {
+    try {
+      await ensureSchema();
+      const sql = getSql();
+      const [sRes, pRes, cRes, bRes] = await Promise.all([
+        sql.query('SELECT * FROM site_settings WHERE id = $1 LIMIT 1', ['global']),
+        sql.query('SELECT * FROM page_seo ORDER BY page_key ASC LIMIT 50'),
+        sql.query(
+          'SELECT slug, robots_index, publish_status, updated_at FROM case_studies WHERE publish_status = $1 LIMIT 200',
+          ['published'],
+        ),
+        sql.query(
+          'SELECT slug, robots_index, publish_status, updated_at FROM blog_posts WHERE publish_status = $1 LIMIT 200',
+          ['published'],
+        ),
+      ]);
+      settingsRow = sRes[0] as Record<string, unknown> | undefined;
+      pageRows = pRes as Record<string, unknown>[];
+      caseRows = cRes as Record<string, unknown>[];
+      blogRows = bRes as Record<string, unknown>[];
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      console.error(`[seo-snapshot] fallback to defaults: ${msg}`);
+    }
+  }
+
+  const settings = mapSiteSettingsRow(settingsRow, fallbackSiteUrl);
 
   const pageMap = new Map<string, PageSeoRecord>();
   for (const def of PAGE_SEO_DEFAULTS) {
     pageMap.set(def.pageKey, { ...def });
   }
-  for (const doc of pageListResp?.documents || []) {
-    const id = docIdFromName(doc.name);
-    if (!isValidDocId(id)) continue;
-    const f = doc.fields;
-    const existing = pageMap.get(id);
-    const changeFreqRaw = readStr(f, 'changeFreq') || existing?.changeFreq || 'weekly';
-    const changeFreq = ['daily', 'weekly', 'monthly', 'yearly'].includes(changeFreqRaw)
-      ? (changeFreqRaw as PageSeoRecord['changeFreq'])
-      : 'weekly';
-    pageMap.set(id, {
-      pageKey: id,
-      path: readStr(f, 'path') || existing?.path || '/',
-      label: readStr(f, 'label') || existing?.label || id,
-      title: readStr(f, 'title') ?? existing?.title,
-      description: readStr(f, 'description') ?? existing?.description,
-      keywords: readStr(f, 'keywords') ?? existing?.keywords,
-      ogTitle: readStr(f, 'ogTitle') ?? existing?.ogTitle,
-      ogDescription: readStr(f, 'ogDescription') ?? existing?.ogDescription,
-      ogImage: readStr(f, 'ogImage') ?? existing?.ogImage,
-      canonicalUrl: readStr(f, 'canonicalUrl') ?? existing?.canonicalUrl,
-      robotsIndex: readBool(f, 'robotsIndex', existing?.robotsIndex ?? true),
-      robotsFollow: readBool(f, 'robotsFollow', existing?.robotsFollow ?? true),
-      priority: readStr(f, 'priority') || existing?.priority || '0.8',
-      changeFreq,
-      directAnswer: readStr(f, 'directAnswer') ?? existing?.directAnswer,
-      entitySummary: readStr(f, 'entitySummary') ?? existing?.entitySummary,
-      aiKeywords: readStr(f, 'aiKeywords') ?? existing?.aiKeywords,
-      jsonLdType: readStr(f, 'jsonLdType') ?? existing?.jsonLdType,
-      faqText: readStr(f, 'faqText') ?? existing?.faqText,
-      updatedAt: readTime(f, 'updatedAt', doc.updateTime),
-    });
+  for (const row of pageRows) {
+    const mapped = mapPageSeoRow(row);
+    if (isValidDocId(mapped.pageKey)) {
+      pageMap.set(mapped.pageKey, mapped);
+    }
   }
   const pages = Array.from(pageMap.values());
 
@@ -428,14 +381,14 @@ async function loadSeoSnapshot(forceRefresh = false): Promise<SeoSnapshot> {
   for (const slug of BUNDLED_CASE_STUDY_SLUGS) {
     caseMap.set(slug, { slug, robotsIndex: true, publishStatus: 'published' });
   }
-  for (const doc of caseDocs) {
-    const slug = docIdFromName(doc.name);
+  for (const row of caseRows) {
+    const slug = String(row.slug ?? '');
     if (!isValidDocId(slug)) continue;
     caseMap.set(slug, {
       slug,
-      robotsIndex: readBool(doc.fields, 'robotsIndex', true),
+      robotsIndex: row.robots_index !== false,
       publishStatus: 'published',
-      updatedAt: readTime(doc.fields, 'updatedAt', doc.updateTime),
+      updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : undefined,
     });
   }
   const caseStudies = Array.from(caseMap.values());
@@ -444,14 +397,14 @@ async function loadSeoSnapshot(forceRefresh = false): Promise<SeoSnapshot> {
   for (const slug of BUNDLED_BLOG_SLUGS) {
     blogMap.set(slug, { slug, robotsIndex: true, publishStatus: 'published' });
   }
-  for (const doc of blogDocs) {
-    const slug = docIdFromName(doc.name);
+  for (const row of blogRows) {
+    const slug = String(row.slug ?? '');
     if (!isValidDocId(slug)) continue;
     blogMap.set(slug, {
       slug,
-      robotsIndex: readBool(doc.fields, 'robotsIndex', true),
+      robotsIndex: row.robots_index !== false,
       publishStatus: 'published',
-      updatedAt: readTime(doc.fields, 'updatedAt', doc.updateTime),
+      updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : undefined,
     });
   }
   const blogPosts = Array.from(blogMap.values());
@@ -488,27 +441,6 @@ function checkRateLimit(req: Request, scope: string, maxPerMinute: number): bool
   return true;
 }
 
-async function verifyAdminRequest(req: Request): Promise<{ uid: string; email: string } | null> {
-  const header = req.headers.authorization || '';
-  if (!header.startsWith('Bearer ')) return null;
-  const idToken = header.slice('Bearer '.length).trim();
-  if (!idToken || idToken.length > 4096) return null;
-  if (!firebaseConfig.apiKey) return null;
-
-  const data = await fetchJsonSafe<{
-    users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
-  }>(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idToken }),
-  });
-
-  const user = data?.users?.[0];
-  if (!user?.localId || !user.email || !user.emailVerified) return null;
-  if (user.email.trim().toLowerCase() !== ADMIN_EMAIL) return null;
-  return { uid: user.localId, email: user.email };
-}
-
 function isPrivateAdminPath(reqPath: string): boolean {
   const lower = reqPath.toLowerCase();
   return (
@@ -539,6 +471,8 @@ export function createApiApp(): Express {
 
   app.use('/api/media/upload', express.json({ limit: '16mb' }));
   app.use(express.json({ limit: '256kb' }));
+
+  // ---- Dynamic SEO Endpoints ----
 
   app.get('/robots.txt', async (_req: Request, res: Response) => {
     const snap = await loadSeoSnapshot();
@@ -574,17 +508,121 @@ export function createApiApp(): Express {
     });
   });
 
+  // ---- Public CMS Bundle (Published records only, ZERO leads/drafts/logs) ----
+
+  app.get('/api/cms/public', async (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=30');
+    const fallbackSiteUrl = (process.env.APP_URL || '').trim() || SITE_SETTINGS_DEFAULT.siteUrl;
+    if (!isDatabaseConfigured()) {
+      res.json({
+        settings: { ...SITE_SETTINGS_DEFAULT, siteUrl: fallbackSiteUrl },
+        pageSeo: PAGE_SEO_DEFAULTS,
+        portfolioItems: [],
+        caseStudies: [],
+        blogPosts: [],
+        liveEdits: [],
+      });
+      return;
+    }
+
+    try {
+      await ensureSchema();
+      const sql = getSql();
+      const [settingsRes, pageRes, portfolioRes, caseRes, blogRes, editRes] = await Promise.all([
+        sql.query('SELECT * FROM site_settings WHERE id = $1 LIMIT 1', ['global']),
+        sql.query('SELECT * FROM page_seo ORDER BY page_key ASC LIMIT 50'),
+        sql.query(
+          'SELECT * FROM portfolio_items WHERE status = $1 ORDER BY sort_order ASC, updated_at DESC LIMIT 100',
+          ['published'],
+        ),
+        sql.query(
+          'SELECT * FROM case_studies WHERE publish_status = $1 ORDER BY code ASC LIMIT 100',
+          ['published'],
+        ),
+        sql.query(
+          'SELECT * FROM blog_posts WHERE publish_status = $1 ORDER BY updated_at DESC LIMIT 100',
+          ['published'],
+        ),
+        sql.query('SELECT * FROM live_edits ORDER BY key ASC LIMIT 250'),
+      ]);
+
+      res.json({
+        settings: mapSiteSettingsRow(settingsRes[0] as Record<string, unknown> | undefined, fallbackSiteUrl),
+        pageSeo: (pageRes as Record<string, unknown>[]).map(mapPageSeoRow),
+        portfolioItems: (portfolioRes as Record<string, unknown>[]).map(mapPortfolioRow),
+        caseStudies: (caseRes as Record<string, unknown>[]).map(mapCaseStudyRow),
+        blogPosts: (blogRes as Record<string, unknown>[]).map(mapBlogRow),
+        liveEdits: (editRes as Record<string, unknown>[]).map(mapLiveEditRow),
+      });
+    } catch (err) {
+      handleDbError(res, err, 'GET /api/cms/public');
+    }
+  });
+
+  // ---- Public Lead Submission ----
+
+  app.post('/api/leads', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!checkRateLimit(req, 'public-leads', 10)) {
+      res.status(429).json({ error: 'Too many submissions. Wait one minute before trying again.' });
+      return;
+    }
+    if (!requireDatabase(res)) return;
+
+    const name = clamp(req.body?.name, 120);
+    const email = clamp(req.body?.email, 200);
+    const phone = cleanOptional(req.body?.phone, 40);
+    const company = cleanOptional(req.body?.company, 140);
+    const topic = clamp(req.body?.topic, 120);
+    const message = clamp(req.body?.message, 5000);
+    const sourcePage = cleanOptional(req.body?.sourcePage, 200) || '/contact';
+
+    if (name.length < 2) {
+      res.status(400).json({ error: 'Enter your name (at least 2 characters).' });
+      return;
+    }
+    if (!EMAIL_RE.test(email)) {
+      res.status(400).json({ error: 'Enter a valid email address.' });
+      return;
+    }
+    if (topic.length < 2) {
+      res.status(400).json({ error: 'Select a project topic.' });
+      return;
+    }
+    if (message.length < 5) {
+      res.status(400).json({ error: 'Include a brief message about your project.' });
+      return;
+    }
+
+    const id = `lead-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO leads (id, name, email, phone, company, topic, message, source_page, status, priority)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'new', 'medium')`,
+        [id, name, email, phone, company, topic, message, sourcePage],
+      );
+      res.status(201).json({ ok: true, id });
+    } catch (err) {
+      handleDbError(res, err, 'POST /api/leads');
+    }
+  });
+
+  // ---- Admin Password Session Endpoints ----
+
   app.get('/api/admin/session', (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store, private');
     const envConfigured = isEnvPasswordConfigured();
     const needsSetup = !envConfigured && claimedPasswordHash === null;
     const cloudinaryConfigured = getCloudinaryConfig() !== null;
+    const databaseConfigured = isDatabaseConfigured();
     const authenticated = hasValidPasswordSession(req);
     res.json({
       authenticated,
       passwordSource: envConfigured ? 'env' : claimedPasswordHash ? 'session-setup' : 'unset',
       needsSetup,
       cloudinaryConfigured,
+      databaseConfigured,
     });
   });
 
@@ -660,25 +698,752 @@ export function createApiApp(): Express {
     res.json({ authenticated: false });
   });
 
-  app.post('/api/media/upload', async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store, private');
-    if (!verifySameOriginOrHeader(req)) {
-      res.status(403).json({ error: 'Invalid request origin.' });
+  // ---- Protected Admin: Leads CRM ----
+
+  app.get('/api/admin/leads', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    try {
+      await ensureSchema();
+      const rows = await getSql().query('SELECT * FROM leads ORDER BY created_at DESC LIMIT 300');
+      res.json({ items: (rows as Record<string, unknown>[]).map(mapLeadRow) });
+    } catch (err) {
+      handleDbError(res, err, 'GET /api/admin/leads');
+    }
+  });
+
+  app.post('/api/admin/leads', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const name = clamp(req.body?.name, 120);
+    const email = clamp(req.body?.email, 200);
+    const topic = clamp(req.body?.topic, 120);
+    const message = clamp(req.body?.message, 5000);
+    if (!name || !EMAIL_RE.test(email) || !topic) {
+      res.status(400).json({ error: 'Valid name, email, and topic are required.' });
       return;
     }
+    const status = LEAD_STATUSES.has(req.body?.status) ? String(req.body.status) : 'new';
+    const priority = LEAD_PRIORITIES.has(req.body?.priority) ? String(req.body.priority) : 'medium';
+    const id = `lead-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO leads (id, name, email, phone, company, topic, message, source_page, status, priority, estimated_value, follow_up_date, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [
+          id,
+          name,
+          email,
+          cleanOptional(req.body?.phone, 40),
+          cleanOptional(req.body?.company, 140),
+          topic,
+          message,
+          cleanOptional(req.body?.sourcePage, 200) || 'manual',
+          status,
+          priority,
+          cleanOptional(req.body?.estimatedValue, 80),
+          cleanOptional(req.body?.followUpDate, 30),
+          cleanOptional(req.body?.notes, 4000),
+        ],
+      );
+      res.status(201).json({ ok: true, id });
+    } catch (err) {
+      handleDbError(res, err, 'POST /api/admin/leads');
+    }
+  });
+
+  app.patch('/api/admin/leads/:id', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const id = clamp(req.params.id, 128);
+    if (!isValidDocId(id)) {
+      res.status(400).json({ error: 'Invalid lead ID.' });
+      return;
+    }
+
+    const sets: string[] = [];
+    const params: unknown[] = [];
+    const pushField = (column: string, value: unknown) => {
+      params.push(value);
+      sets.push(`${column} = $${params.length}`);
+    };
+
+    const body = req.body ?? {};
+    if (body.name !== undefined) pushField('name', clamp(body.name, 120));
+    if (body.email !== undefined) pushField('email', clamp(body.email, 200));
+    if (body.phone !== undefined) pushField('phone', cleanOptional(body.phone, 40));
+    if (body.company !== undefined) pushField('company', cleanOptional(body.company, 140));
+    if (body.topic !== undefined) pushField('topic', clamp(body.topic, 120));
+    if (body.message !== undefined) pushField('message', clamp(body.message, 5000));
+    if (body.sourcePage !== undefined) pushField('source_page', cleanOptional(body.sourcePage, 200));
+    if (body.status !== undefined) {
+      if (!LEAD_STATUSES.has(body.status)) {
+        res.status(400).json({ error: 'Invalid lead status.' });
+        return;
+      }
+      pushField('status', String(body.status));
+    }
+    if (body.priority !== undefined) {
+      if (!LEAD_PRIORITIES.has(body.priority)) {
+        res.status(400).json({ error: 'Invalid lead priority.' });
+        return;
+      }
+      pushField('priority', String(body.priority));
+    }
+    if (body.estimatedValue !== undefined) pushField('estimated_value', cleanOptional(body.estimatedValue, 80));
+    if (body.followUpDate !== undefined) pushField('follow_up_date', cleanOptional(body.followUpDate, 30));
+    if (body.notes !== undefined) pushField('notes', cleanOptional(body.notes, 4000));
+
+    if (sets.length === 0) {
+      res.status(400).json({ error: 'No fields provided to update.' });
+      return;
+    }
+
+    sets.push('updated_at = NOW()');
+    params.push(id);
+
+    try {
+      await ensureSchema();
+      const updated = await getSql().query(
+        `UPDATE leads SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING id`,
+        params,
+      );
+      if (updated.length === 0) {
+        res.status(404).json({ error: 'Lead not found.' });
+        return;
+      }
+      res.json({ ok: true, id });
+    } catch (err) {
+      handleDbError(res, err, 'PATCH /api/admin/leads/:id');
+    }
+  });
+
+  app.delete('/api/admin/leads/:id', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const id = clamp(req.params.id, 128);
+    if (!isValidDocId(id)) {
+      res.status(400).json({ error: 'Invalid lead ID.' });
+      return;
+    }
+    try {
+      await ensureSchema();
+      await getSql().query('DELETE FROM leads WHERE id = $1', [id]);
+      res.json({ ok: true });
+    } catch (err) {
+      handleDbError(res, err, 'DELETE /api/admin/leads/:id');
+    }
+  });
+
+  // ---- Protected Admin: Portfolio CRUD ----
+
+  app.get('/api/admin/portfolio', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    try {
+      await ensureSchema();
+      const rows = await getSql().query(
+        'SELECT * FROM portfolio_items ORDER BY sort_order ASC, updated_at DESC LIMIT 200',
+      );
+      res.json({ items: (rows as Record<string, unknown>[]).map(mapPortfolioRow) });
+    } catch (err) {
+      handleDbError(res, err, 'GET /api/admin/portfolio');
+    }
+  });
+
+  app.put('/api/admin/portfolio/:id', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const body = req.body ?? {};
+    const id = slugifyId(clamp(req.params.id, 128) || clamp(body.title, 128));
+    if (!isValidDocId(id)) {
+      res.status(400).json({ error: 'Enter a valid portfolio ID or title.' });
+      return;
+    }
+    const title = clamp(body.title, 180);
+    if (!title) {
+      res.status(400).json({ error: 'Portfolio title is required.' });
+      return;
+    }
+    const category = PORTFOLIO_CATEGORIES.has(body.category) ? String(body.category) : 'erp-saas';
+    const status = PUBLISH_STATUSES.has(body.status) ? String(body.status) : 'published';
+    const sortOrder = Math.max(0, Math.min(10000, Number(body.sortOrder) || 0));
+
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO portfolio_items (
+          id, code, title, url, category, category_label, scope, description,
+          image_url, image_alt, status, sort_order, seo_title, seo_description,
+          seo_keywords, direct_answer, entity_names, canonical_url, robots_index, updated_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8,
+          $9, $10, $11, $12, $13, $14,
+          $15, $16, $17, $18, $19, NOW()
+        )
+        ON CONFLICT (id) DO UPDATE SET
+          code = EXCLUDED.code,
+          title = EXCLUDED.title,
+          url = EXCLUDED.url,
+          category = EXCLUDED.category,
+          category_label = EXCLUDED.category_label,
+          scope = EXCLUDED.scope,
+          description = EXCLUDED.description,
+          image_url = EXCLUDED.image_url,
+          image_alt = EXCLUDED.image_alt,
+          status = EXCLUDED.status,
+          sort_order = EXCLUDED.sort_order,
+          seo_title = EXCLUDED.seo_title,
+          seo_description = EXCLUDED.seo_description,
+          seo_keywords = EXCLUDED.seo_keywords,
+          direct_answer = EXCLUDED.direct_answer,
+          entity_names = EXCLUDED.entity_names,
+          canonical_url = EXCLUDED.canonical_url,
+          robots_index = EXCLUDED.robots_index,
+          updated_at = NOW()`,
+        [
+          id,
+          clamp(body.code, 24) || 'WEB',
+          title,
+          cleanOptional(body.url, 500),
+          category,
+          clamp(body.categoryLabel, 80) || 'Web Build',
+          cleanOptional(body.scope, 200),
+          clamp(body.description, 2000),
+          cleanOptional(body.imageUrl, 600),
+          cleanOptional(body.imageAlt, 300),
+          status,
+          sortOrder,
+          cleanOptional(body.seoTitle, 120),
+          cleanOptional(body.seoDescription, 320),
+          cleanOptional(body.seoKeywords, 500),
+          cleanOptional(body.directAnswer, 1000),
+          cleanOptional(body.entityNames, 400),
+          cleanOptional(body.canonicalUrl, 500),
+          body.robotsIndex !== false,
+        ],
+      );
+      invalidateSeoCache();
+      res.json({ ok: true, id });
+    } catch (err) {
+      handleDbError(res, err, 'PUT /api/admin/portfolio/:id');
+    }
+  });
+
+  app.delete('/api/admin/portfolio/:id', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const id = clamp(req.params.id, 128);
+    if (!isValidDocId(id)) {
+      res.status(400).json({ error: 'Invalid portfolio ID.' });
+      return;
+    }
+    try {
+      await ensureSchema();
+      await getSql().query('DELETE FROM portfolio_items WHERE id = $1', [id]);
+      invalidateSeoCache();
+      res.json({ ok: true });
+    } catch (err) {
+      handleDbError(res, err, 'DELETE /api/admin/portfolio/:id');
+    }
+  });
+
+  // ---- Protected Admin: Case Studies CRUD ----
+
+  app.get('/api/admin/case-studies', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    try {
+      await ensureSchema();
+      const rows = await getSql().query('SELECT * FROM case_studies ORDER BY code ASC LIMIT 200');
+      res.json({ items: (rows as Record<string, unknown>[]).map(mapCaseStudyRow) });
+    } catch (err) {
+      handleDbError(res, err, 'GET /api/admin/case-studies');
+    }
+  });
+
+  app.put('/api/admin/case-studies/:slug', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const body = req.body ?? {};
+    const slug = slugifyId(clamp(req.params.slug, 128) || clamp(body.title, 128));
+    if (!isValidDocId(slug)) {
+      res.status(400).json({ error: 'Enter a valid case study slug or title.' });
+      return;
+    }
+    const title = clamp(body.title, 200);
+    if (!title) {
+      res.status(400).json({ error: 'Case study title is required.' });
+      return;
+    }
+    const category = CASE_CATEGORIES.has(body.category) ? String(body.category) : 'web';
+    const publishStatus = PUBLISH_STATUSES.has(body.publishStatus) ? String(body.publishStatus) : 'published';
+    const jsonLdType = CASE_JSON_LD_TYPES.has(body.jsonLdType) ? String(body.jsonLdType) : 'CreativeWork';
+
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO case_studies (
+          slug, code, title, short_title, client, category, category_label, period, role,
+          live_url, status_label, publish_status, summary, challenge, approach, deliverables,
+          stack, outcomes, metrics, image_url, image_alt, featured, seo_title, seo_description,
+          seo_keywords, direct_answer, entity_names, canonical_url, json_ld_type, faq_text,
+          robots_index, updated_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8, $9,
+          $10, $11, $12, $13, $14, $15::jsonb, $16::jsonb,
+          $17::jsonb, $18::jsonb, $19::jsonb, $20, $21, $22, $23, $24,
+          $25, $26, $27, $28, $29, $30,
+          $31, NOW()
+        )
+        ON CONFLICT (slug) DO UPDATE SET
+          code = EXCLUDED.code,
+          title = EXCLUDED.title,
+          short_title = EXCLUDED.short_title,
+          client = EXCLUDED.client,
+          category = EXCLUDED.category,
+          category_label = EXCLUDED.category_label,
+          period = EXCLUDED.period,
+          role = EXCLUDED.role,
+          live_url = EXCLUDED.live_url,
+          status_label = EXCLUDED.status_label,
+          publish_status = EXCLUDED.publish_status,
+          summary = EXCLUDED.summary,
+          challenge = EXCLUDED.challenge,
+          approach = EXCLUDED.approach,
+          deliverables = EXCLUDED.deliverables,
+          stack = EXCLUDED.stack,
+          outcomes = EXCLUDED.outcomes,
+          metrics = EXCLUDED.metrics,
+          image_url = EXCLUDED.image_url,
+          image_alt = EXCLUDED.image_alt,
+          featured = EXCLUDED.featured,
+          seo_title = EXCLUDED.seo_title,
+          seo_description = EXCLUDED.seo_description,
+          seo_keywords = EXCLUDED.seo_keywords,
+          direct_answer = EXCLUDED.direct_answer,
+          entity_names = EXCLUDED.entity_names,
+          canonical_url = EXCLUDED.canonical_url,
+          json_ld_type = EXCLUDED.json_ld_type,
+          faq_text = EXCLUDED.faq_text,
+          robots_index = EXCLUDED.robots_index,
+          updated_at = NOW()`,
+        [
+          slug,
+          clamp(body.code, 24) || 'CS',
+          title,
+          clamp(body.shortTitle || title, 80),
+          clamp(body.client, 160),
+          category,
+          clamp(body.categoryLabel, 80) || 'Case Study',
+          cleanOptional(body.period, 80),
+          cleanOptional(body.role, 160),
+          cleanOptional(body.liveUrl, 500),
+          cleanOptional(body.statusLabel, 60),
+          publishStatus,
+          clamp(body.summary, 1200),
+          cleanOptional(body.challenge, 4000),
+          JSON.stringify(cleanStringArray(body.approach, 20, 400)),
+          JSON.stringify(cleanStringArray(body.deliverables, 20, 300)),
+          JSON.stringify(cleanStringArray(body.stack, 25, 120)),
+          JSON.stringify(cleanStringArray(body.outcomes, 20, 400)),
+          JSON.stringify(cleanMetrics(body.metrics)),
+          cleanOptional(body.imageUrl, 600),
+          cleanOptional(body.imageAlt, 300),
+          Boolean(body.featured),
+          cleanOptional(body.seoTitle, 120),
+          cleanOptional(body.seoDescription, 320),
+          cleanOptional(body.seoKeywords, 500),
+          cleanOptional(body.directAnswer, 1200),
+          cleanOptional(body.entityNames, 500),
+          cleanOptional(body.canonicalUrl, 500),
+          jsonLdType,
+          cleanOptional(body.faqText, 4000),
+          body.robotsIndex !== false,
+        ],
+      );
+      invalidateSeoCache();
+      res.json({ ok: true, slug });
+    } catch (err) {
+      handleDbError(res, err, 'PUT /api/admin/case-studies/:slug');
+    }
+  });
+
+  app.delete('/api/admin/case-studies/:slug', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const slug = clamp(req.params.slug, 128);
+    if (!isValidDocId(slug)) {
+      res.status(400).json({ error: 'Invalid case study slug.' });
+      return;
+    }
+    try {
+      await ensureSchema();
+      await getSql().query('DELETE FROM case_studies WHERE slug = $1', [slug]);
+      invalidateSeoCache();
+      res.json({ ok: true });
+    } catch (err) {
+      handleDbError(res, err, 'DELETE /api/admin/case-studies/:slug');
+    }
+  });
+
+  // ---- Protected Admin: Blog Posts CRUD ----
+
+  app.get('/api/admin/blogs', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    try {
+      await ensureSchema();
+      const rows = await getSql().query('SELECT * FROM blog_posts ORDER BY updated_at DESC LIMIT 200');
+      res.json({ items: (rows as Record<string, unknown>[]).map(mapBlogRow) });
+    } catch (err) {
+      handleDbError(res, err, 'GET /api/admin/blogs');
+    }
+  });
+
+  app.put('/api/admin/blogs/:slug', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const body = req.body ?? {};
+    const slug = slugifyId(clamp(req.params.slug, 128) || clamp(body.title, 128));
+    if (!isValidDocId(slug)) {
+      res.status(400).json({ error: 'Enter a valid blog slug or title.' });
+      return;
+    }
+    const title = clamp(body.title, 220);
+    if (!title) {
+      res.status(400).json({ error: 'Blog title is required.' });
+      return;
+    }
+    const category = BLOG_CATEGORIES.has(body.category) ? String(body.category) : 'seo-ai';
+    const publishStatus = PUBLISH_STATUSES.has(body.publishStatus) ? String(body.publishStatus) : 'published';
+    const jsonLdType = BLOG_JSON_LD_TYPES.has(body.jsonLdType) ? String(body.jsonLdType) : 'BlogPosting';
+
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO blog_posts (
+          slug, code, title, category, category_label, published_date, read_time,
+          publish_status, excerpt, image_url, image_alt, key_takeaways, sections_text,
+          featured, seo_title, seo_description, seo_keywords, direct_answer,
+          entity_names, canonical_url, json_ld_type, faq_text, robots_index, updated_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7,
+          $8, $9, $10, $11, $12::jsonb, $13,
+          $14, $15, $16, $17, $18,
+          $19, $20, $21, $22, $23, NOW()
+        )
+        ON CONFLICT (slug) DO UPDATE SET
+          code = EXCLUDED.code,
+          title = EXCLUDED.title,
+          category = EXCLUDED.category,
+          category_label = EXCLUDED.category_label,
+          published_date = EXCLUDED.published_date,
+          read_time = EXCLUDED.read_time,
+          publish_status = EXCLUDED.publish_status,
+          excerpt = EXCLUDED.excerpt,
+          image_url = EXCLUDED.image_url,
+          image_alt = EXCLUDED.image_alt,
+          key_takeaways = EXCLUDED.key_takeaways,
+          sections_text = EXCLUDED.sections_text,
+          featured = EXCLUDED.featured,
+          seo_title = EXCLUDED.seo_title,
+          seo_description = EXCLUDED.seo_description,
+          seo_keywords = EXCLUDED.seo_keywords,
+          direct_answer = EXCLUDED.direct_answer,
+          entity_names = EXCLUDED.entity_names,
+          canonical_url = EXCLUDED.canonical_url,
+          json_ld_type = EXCLUDED.json_ld_type,
+          faq_text = EXCLUDED.faq_text,
+          robots_index = EXCLUDED.robots_index,
+          updated_at = NOW()`,
+        [
+          slug,
+          clamp(body.code, 24) || 'BLG',
+          title,
+          category,
+          clamp(body.categoryLabel, 80) || 'Article',
+          cleanOptional(body.publishedDate, 40),
+          cleanOptional(body.readTime, 30),
+          publishStatus,
+          clamp(body.excerpt, 1000),
+          cleanOptional(body.imageUrl, 600),
+          cleanOptional(body.imageAlt, 300),
+          JSON.stringify(cleanStringArray(body.keyTakeaways, 15, 300)),
+          cleanOptional(body.sectionsText, 16000),
+          Boolean(body.featured),
+          cleanOptional(body.seoTitle, 120),
+          cleanOptional(body.seoDescription, 320),
+          cleanOptional(body.seoKeywords, 500),
+          cleanOptional(body.directAnswer, 1200),
+          cleanOptional(body.entityNames, 500),
+          cleanOptional(body.canonicalUrl, 500),
+          jsonLdType,
+          cleanOptional(body.faqText, 4000),
+          body.robotsIndex !== false,
+        ],
+      );
+      invalidateSeoCache();
+      res.json({ ok: true, slug });
+    } catch (err) {
+      handleDbError(res, err, 'PUT /api/admin/blogs/:slug');
+    }
+  });
+
+  app.delete('/api/admin/blogs/:slug', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const slug = clamp(req.params.slug, 128);
+    if (!isValidDocId(slug)) {
+      res.status(400).json({ error: 'Invalid blog slug.' });
+      return;
+    }
+    try {
+      await ensureSchema();
+      await getSql().query('DELETE FROM blog_posts WHERE slug = $1', [slug]);
+      invalidateSeoCache();
+      res.json({ ok: true });
+    } catch (err) {
+      handleDbError(res, err, 'DELETE /api/admin/blogs/:slug');
+    }
+  });
+
+  // ---- Protected Admin: Page SEO & Global Site Settings ----
+
+  app.put('/api/admin/page-seo/:pageKey', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const body = req.body ?? {};
+    const pageKey = slugifyId(clamp(req.params.pageKey, 128));
+    if (!isValidDocId(pageKey)) {
+      res.status(400).json({ error: 'Invalid page key.' });
+      return;
+    }
+    const changeFreq = CHANGE_FREQS.has(body.changeFreq) ? String(body.changeFreq) : 'weekly';
+
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO page_seo (
+          page_key, path, label, title, description, keywords, og_title, og_description,
+          og_image, canonical_url, robots_index, robots_follow, priority, change_freq,
+          direct_answer, entity_summary, ai_keywords, json_ld_type, faq_text, updated_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8,
+          $9, $10, $11, $12, $13, $14,
+          $15, $16, $17, $18, $19, NOW()
+        )
+        ON CONFLICT (page_key) DO UPDATE SET
+          path = EXCLUDED.path,
+          label = EXCLUDED.label,
+          title = EXCLUDED.title,
+          description = EXCLUDED.description,
+          keywords = EXCLUDED.keywords,
+          og_title = EXCLUDED.og_title,
+          og_description = EXCLUDED.og_description,
+          og_image = EXCLUDED.og_image,
+          canonical_url = EXCLUDED.canonical_url,
+          robots_index = EXCLUDED.robots_index,
+          robots_follow = EXCLUDED.robots_follow,
+          priority = EXCLUDED.priority,
+          change_freq = EXCLUDED.change_freq,
+          direct_answer = EXCLUDED.direct_answer,
+          entity_summary = EXCLUDED.entity_summary,
+          ai_keywords = EXCLUDED.ai_keywords,
+          json_ld_type = EXCLUDED.json_ld_type,
+          faq_text = EXCLUDED.faq_text,
+          updated_at = NOW()`,
+        [
+          pageKey,
+          clamp(body.path, 200) || '/',
+          clamp(body.label, 100) || pageKey,
+          cleanOptional(body.title, 140),
+          cleanOptional(body.description, 360),
+          cleanOptional(body.keywords, 600),
+          cleanOptional(body.ogTitle, 140),
+          cleanOptional(body.ogDescription, 360),
+          cleanOptional(body.ogImage, 600),
+          cleanOptional(body.canonicalUrl, 500),
+          body.robotsIndex !== false,
+          body.robotsFollow !== false,
+          cleanOptional(body.priority, 10) || '0.8',
+          changeFreq,
+          cleanOptional(body.directAnswer, 1500),
+          cleanOptional(body.entitySummary, 1500),
+          cleanOptional(body.aiKeywords, 600),
+          cleanOptional(body.jsonLdType, 60),
+          cleanOptional(body.faqText, 5000),
+        ],
+      );
+      invalidateSeoCache();
+      res.json({ ok: true, pageKey });
+    } catch (err) {
+      handleDbError(res, err, 'PUT /api/admin/page-seo/:pageKey');
+    }
+  });
+
+  app.put('/api/admin/site-settings', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const body = req.body ?? {};
+    const ga4 = clamp(body.ga4MeasurementId, 40);
+    const gtm = clamp(body.gtmContainerId, 40);
+    const clarity = clamp(body.clarityProjectId, 40);
+    const indexNowKey = clamp(body.indexNowKey, 128);
+
+    if (ga4 && !isValidGa4Id(ga4)) {
+      res.status(400).json({ error: 'GA4 Measurement ID must match G-XXXXXXXXXX.' });
+      return;
+    }
+    if (gtm && !isValidGtmId(gtm)) {
+      res.status(400).json({ error: 'GTM Container ID must match GTM-XXXXXXX.' });
+      return;
+    }
+    if (clarity && !isValidClarityId(clarity)) {
+      res.status(400).json({ error: 'Microsoft Clarity Project ID must be 8 to 16 alphanumeric characters.' });
+      return;
+    }
+    if (indexNowKey && !isValidIndexNowKey(indexNowKey)) {
+      res.status(400).json({ error: 'IndexNow Key must be 8 to 128 letters, numbers, or hyphens.' });
+      return;
+    }
+
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO site_settings (
+          id, site_url, site_name, owner_name, default_og_image,
+          google_site_verification, bing_site_verification, yandex_site_verification,
+          ga4_measurement_id, gtm_container_id, clarity_project_id, index_now_key,
+          allow_ai_crawlers, robots_extra, llms_summary, organization_schema_name, updated_at
+        ) VALUES (
+          'global', $1, $2, $3, $4,
+          $5, $6, $7,
+          $8, $9, $10, $11,
+          $12, $13, $14, $15, NOW()
+        )
+        ON CONFLICT (id) DO UPDATE SET
+          site_url = EXCLUDED.site_url,
+          site_name = EXCLUDED.site_name,
+          owner_name = EXCLUDED.owner_name,
+          default_og_image = EXCLUDED.default_og_image,
+          google_site_verification = EXCLUDED.google_site_verification,
+          bing_site_verification = EXCLUDED.bing_site_verification,
+          yandex_site_verification = EXCLUDED.yandex_site_verification,
+          ga4_measurement_id = EXCLUDED.ga4_measurement_id,
+          gtm_container_id = EXCLUDED.gtm_container_id,
+          clarity_project_id = EXCLUDED.clarity_project_id,
+          index_now_key = EXCLUDED.index_now_key,
+          allow_ai_crawlers = EXCLUDED.allow_ai_crawlers,
+          robots_extra = EXCLUDED.robots_extra,
+          llms_summary = EXCLUDED.llms_summary,
+          organization_schema_name = EXCLUDED.organization_schema_name,
+          updated_at = NOW()`,
+        [
+          normalizeSiteUrl(clamp(body.siteUrl, 300) || SITE_SETTINGS_DEFAULT.siteUrl),
+          clamp(body.siteName, 140) || 'Ishwar B. Mule',
+          cleanOptional(body.ownerName, 140),
+          cleanOptional(body.defaultOgImage, 600),
+          cleanOptional(body.googleSiteVerification, 200),
+          cleanOptional(body.bingSiteVerification, 200),
+          cleanOptional(body.yandexSiteVerification, 200),
+          ga4 || null,
+          gtm || null,
+          clarity || null,
+          indexNowKey || null,
+          body.allowAiCrawlers !== false,
+          cleanOptional(body.robotsExtra, 2000),
+          cleanOptional(body.llmsSummary, 3000),
+          cleanOptional(body.organizationSchemaName, 140),
+        ],
+      );
+      invalidateSeoCache();
+      res.json({ ok: true });
+    } catch (err) {
+      handleDbError(res, err, 'PUT /api/admin/site-settings');
+    }
+  });
+
+  // ---- Protected Admin: Live Edit Slots ----
+
+  app.put('/api/admin/live-edits/:key', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const key = slugifyId(clamp(req.params.key, 128));
+    if (!isValidDocId(key)) {
+      res.status(400).json({ error: 'Invalid edit key.' });
+      return;
+    }
+    const body = req.body ?? {};
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO live_edits (key, page, label, value, updated_by, updated_at)
+         VALUES ($1, $2, $3, $4, $5, NOW())
+         ON CONFLICT (key) DO UPDATE SET
+           page = EXCLUDED.page,
+           label = EXCLUDED.label,
+           value = EXCLUDED.value,
+           updated_by = EXCLUDED.updated_by,
+           updated_at = NOW()`,
+        [
+          key,
+          clamp(body.page, 64) || 'global',
+          clamp(body.label, 140) || key,
+          clamp(body.value, 4000),
+          'admin',
+        ],
+      );
+      res.json({ ok: true, key });
+    } catch (err) {
+      handleDbError(res, err, 'PUT /api/admin/live-edits/:key');
+    }
+  });
+
+  app.delete('/api/admin/live-edits/:key', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const key = clamp(req.params.key, 128);
+    if (!isValidDocId(key)) {
+      res.status(400).json({ error: 'Invalid edit key.' });
+      return;
+    }
+    try {
+      await ensureSchema();
+      await getSql().query('DELETE FROM live_edits WHERE key = $1', [key]);
+      res.json({ ok: true });
+    } catch (err) {
+      handleDbError(res, err, 'DELETE /api/admin/live-edits/:key');
+    }
+  });
+
+  // ---- Protected Admin: Indexing Log ----
+
+  app.get('/api/admin/indexing-log', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    try {
+      await ensureSchema();
+      const rows = await getSql().query('SELECT * FROM indexing_log ORDER BY created_at DESC LIMIT 100');
+      res.json({ items: (rows as Record<string, unknown>[]).map(mapIndexingLogRow) });
+    } catch (err) {
+      handleDbError(res, err, 'GET /api/admin/indexing-log');
+    }
+  });
+
+  app.post('/api/admin/indexing-log', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res) || !requireDatabase(res)) return;
+    const body = req.body ?? {};
+    const action = INDEXING_ACTIONS.has(body.action) ? String(body.action) : 'sitemap_refresh';
+    const status = INDEXING_STATUSES.has(body.status) ? String(body.status) : 'ok';
+    const id = `idx-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const urlCount = Math.max(0, Math.min(100000, Math.round(Number(body.urlCount) || 0)));
+
+    try {
+      await ensureSchema();
+      await getSql().query(
+        `INSERT INTO indexing_log (id, action, url_count, target, status, detail, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, 'admin')`,
+        [id, action, urlCount, clamp(body.target, 120), status, clamp(body.detail, 1000)],
+      );
+      res.status(201).json({ ok: true, id });
+    } catch (err) {
+      handleDbError(res, err, 'POST /api/admin/indexing-log');
+    }
+  });
+
+  // ---- Protected Admin: Signed Cloudinary Upload ----
+
+  app.post('/api/media/upload', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, 'media-upload', 25)) {
       res.status(429).json({ error: 'Upload rate limit reached. Try again in a minute.' });
       return;
     }
-    if (!hasValidPasswordSession(req)) {
-      res.status(401).json({ error: 'Unlock the admin console with your password first.' });
-      return;
-    }
-    const admin = await verifyAdminRequest(req);
-    if (!admin) {
-      res.status(403).json({ error: 'Verified administrator Google sign-in required to upload media.' });
-      return;
-    }
+    if (!requireAdmin(req, res)) return;
 
     const cloudinary = getCloudinaryConfig();
     if (!cloudinary) {
@@ -774,6 +1539,8 @@ export function createApiApp(): Express {
     }
   });
 
+  // ---- IndexNow Key Verification File ----
+
   app.get(/^\/([a-zA-Z0-9\-]{8,128})\.txt$/, async (req: Request, res: Response, next: NextFunction) => {
     const candidate = req.params[0];
     const snap = await loadSeoSnapshot();
@@ -786,20 +1553,14 @@ export function createApiApp(): Express {
     next();
   });
 
+  // ---- Protected Admin: SEO Rebuild & IndexNow Ping ----
+
   app.post('/api/seo/refresh', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, 'seo-refresh', 30)) {
       res.status(429).json({ error: 'Too many refresh requests. Try again in a minute.' });
       return;
     }
-    if (!verifySameOriginOrHeader(req)) {
-      res.status(403).json({ error: 'Invalid request origin.' });
-      return;
-    }
-    const admin = await verifyAdminRequest(req);
-    if (!admin) {
-      res.status(403).json({ error: 'Admin authentication required.' });
-      return;
-    }
+    if (!requireAdmin(req, res)) return;
     const snap = await loadSeoSnapshot(true);
     res.json({
       ok: true,
@@ -814,15 +1575,8 @@ export function createApiApp(): Express {
       res.status(429).json({ error: 'Too many IndexNow requests. Try again in a minute.' });
       return;
     }
-    if (!verifySameOriginOrHeader(req)) {
-      res.status(403).json({ error: 'Invalid request origin.' });
-      return;
-    }
-    const admin = await verifyAdminRequest(req);
-    if (!admin) {
-      res.status(403).json({ error: 'Admin authentication required.' });
-      return;
-    }
+    if (!requireAdmin(req, res)) return;
+
     const snap = await loadSeoSnapshot(true);
     const key = snap.settings.indexNowKey?.trim() || '';
     if (!isValidIndexNowKey(key)) {

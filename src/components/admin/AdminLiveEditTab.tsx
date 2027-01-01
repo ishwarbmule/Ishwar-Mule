@@ -138,10 +138,10 @@ export function AdminLiveEditTab({ onNavigate, onNotify }: AdminLiveEditTabProps
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <h2 className="font-mono text-xs font-semibold text-[#111111]">
-              VISUAL LIVE-EDIT MODE (FIRESTORE-BACKED)
+              VISUAL LIVE-EDIT MODE (NEON POSTGRESQL)
             </h2>
             <p className="text-xs text-[#404040] leading-relaxed">
-              The lakshya1282/live-edit package runs as a local dev reverse-proxy that rewrites .tsx files on disk, which cannot execute directly inside a deployed cloud app. This workspace delivers the same click-to-edit workflow in production by persisting every inline edit to Firestore immediately with zero redeploy.
+              The lakshya1282/live-edit package runs as a local dev reverse-proxy that rewrites .tsx files on disk, which cannot execute directly inside a deployed cloud app. This workspace delivers the same click-to-edit workflow in production by persisting every inline edit to Neon PostgreSQL immediately with zero redeploy.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

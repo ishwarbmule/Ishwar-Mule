@@ -1,6 +1,6 @@
 # Ishwar B. Mule | Portfolio, Resume, CMS & SEO Platform
 
-Full-stack portfolio, interactive resume, case study library, blog newsroom, Cloudinary creative archive, CRM lead manager, and SEO/AEO/GEO/GSO/AIO control center. Built with React 19, Vite, TypeScript, Tailwind CSS, Express, Firebase (Firestore + Auth), and Cloudinary.
+Full-stack portfolio, interactive resume, case study library, blog newsroom, Cloudinary creative archive, CRM lead manager, and SEO/AEO/GEO/GSO/AIO control center. Built with React 19, Vite, TypeScript, Tailwind CSS, Express, Neon PostgreSQL, and Cloudinary.
 
 ## Live Screenshots
 
@@ -24,7 +24,7 @@ Full-stack portfolio, interactive resume, case study library, blog newsroom, Clo
 | :--- | :--- | :--- |
 | Frontend SPA | React 19, Vite 8, TypeScript, Tailwind CSS 4 | Public site, A4 print view, masonry gallery, and standalone admin console |
 | API & Dynamic SEO | Express 4 (`server-app.ts`, `api/index.ts`, `server.ts`) | Password session gate, signed Cloudinary uploads, `robots.txt`, `sitemap.xml`, `llms.txt`, IndexNow |
-| Database & Auth | Firebase Firestore + Google Sign-In | Leads CRM, CMS overrides, page SEO rules, site settings, live-edit text slots |
+| Database | Neon PostgreSQL (`@neondatabase/serverless`) | Leads CRM, CMS overrides, page SEO rules, site settings, live-edit text slots, indexing logs |
 | Media Delivery | Cloudinary CDN | 100 archived creative assets plus authenticated direct uploads from the admin panel |
 | Hosting | Vercel (Vite + Serverless Function via `vercel.json`) | Edge CDN for static build, serverless Express routes, `X-Robots-Tag` headers on private routes |
 
@@ -33,11 +33,11 @@ Full-stack portfolio, interactive resume, case study library, blog newsroom, Clo
 - `/portfolio` : Flagship software systems, live web builds, regional client roster, and 100-asset Cloudinary masonry gallery
 - `/case-studies` and `/case-studies/:slug` : 9 documented engineering and growth case studies
 - `/blog` and `/blog/:slug` : Technical field notes and release logs
-- `/contact` : Project brief form wired directly to the Firestore Leads CRM
-- `/robots.txt`, `/sitemap.xml`, `/llms.txt` : Dynamically generated from Firestore + bundled content
+- `/contact` : Project brief form wired directly to the PostgreSQL Leads CRM
+- `/robots.txt`, `/sitemap.xml`, `/llms.txt` : Dynamically generated from Neon PostgreSQL + bundled content
 
 ### Private Operations Route
-- `/console-im-ops` : Standalone SaaS operations dashboard (no public header/footer). Protected by a server-verified password gate plus verified administrator Google sign-in. Excluded from `robots.txt`, `sitemap.xml`, `llms.txt`, and served with `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`.
+- `/console-im-ops` : Standalone SaaS operations dashboard (no public header/footer). Protected by a server-verified password session (`ADMIN_PANEL_PASSWORD` + signed `HttpOnly` cookie). Excluded from `robots.txt`, `sitemap.xml`, `llms.txt`, and served with `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`.
 - Legacy paths `/admin` and `/admin-panel` return the 404 route.
 
 ---
@@ -52,10 +52,8 @@ Full-stack portfolio, interactive resume, case study library, blog newsroom, Clo
 ├── public/                      # Static assets
 ├── src/
 │   ├── components/              # Public UI, SeoHead, LiveEditToolbar, admin tabs
-│   ├── lib/                     # Firebase client, CMS store, SEO engine, router, tests
+│   ├── lib/                     # Neon DB client, CMS store, SEO engine, router, tests
 │   └── pages/                   # Route pages including standalone AdminPage
-├── firebase-applet-config.json  # Public Firebase web config (bundled in api/index.ts)
-├── firestore.rules              # Deployed Firestore security rules
 ├── server-app.ts                # Shared Express app factory (local + Vercel)
 ├── server.ts                    # Local dev / Cloud Run Node server wrapper
 ├── vercel.json                  # Vercel build config, rewrites, and security headers
@@ -115,6 +113,7 @@ Full-stack portfolio, interactive resume, case study library, blog newsroom, Clo
 
 | Variable | Required | Source / Format |
 | :--- | :---: | :--- |
+| `DATABASE_URL` | Yes | Neon PostgreSQL pooled connection string (`sslmode=require`) |
 | `ADMIN_PANEL_PASSWORD` | Yes | Strong password you choose (10+ characters) for `/console-im-ops` |
 | `ADMIN_SESSION_SECRET` | Yes | Random 32+ character string for HMAC session cookie signing |
 | `CLOUDINARY_CLOUD_NAME` | Yes | Your Cloudinary cloud name (`Settings > API Keys`) |
@@ -124,22 +123,13 @@ Full-stack portfolio, interactive resume, case study library, blog newsroom, Clo
 
 5. Click **Deploy**.
 
-### Important: Firebase Authorized Domains
+### Database Schema Provisioning
 
-You do **not** need to create a new Firebase account. The app is already wired to Firebase project `solid-coda-t3x0l` (`firebase-applet-config.json`).
-
-After your first Vercel deploy:
-1. Open [Firebase Console](https://console.firebase.google.com) and select project `solid-coda-t3x0l`.
-2. Go to **Authentication > Settings > Authorized domains**.
-3. Click **Add domain** and add:
-   - Your Vercel URL (for example, `your-project.vercel.app`)
-   - Your custom domain (`ishwarmule.in` and `www.ishwarmule.in`, or `itsmeishwar.in`)
-
-Without this step, Google Sign-In inside `/console-im-ops` will reject the popup on the live domain.
+All 8 PostgreSQL tables (`leads`, `portfolio_items`, `case_studies`, `blog_posts`, `page_seo`, `site_settings`, `live_edits`, `indexing_log`) and their indexes are created automatically via idempotent `CREATE TABLE IF NOT EXISTS` statements on first server request. No manual migration or Firebase setup is required.
 
 ### Post-Launch Checklist
 
-1. Visit `https://<your-domain>/console-im-ops`, enter `ADMIN_PANEL_PASSWORD`, and sign in with your administrator Google account.
+1. Visit `https://<your-domain>/console-im-ops` and sign in with `ADMIN_PANEL_PASSWORD`.
 2. Open **SEO & Indexing** and set **Canonical Site URL** to your final domain (`https://ishwarmule.in`).
 3. Verify `https://<your-domain>/robots.txt`, `https://<your-domain>/sitemap.xml`, and `https://<your-domain>/llms.txt`.
 4. Submit `https://<your-domain>/sitemap.xml` inside Google Search Console and Bing Webmaster Tools.
@@ -159,6 +149,7 @@ Without this step, Google Sign-In inside `/console-im-ops` will reject the popup
 
 ## Security Notes
 
-- Never commit `.env` or paste `CLOUDINARY_API_SECRET`, `ADMIN_PANEL_PASSWORD`, or `ADMIN_SESSION_SECRET` into client code or `VITE_*` variables.
+- Never commit `.env` or paste `DATABASE_URL`, `CLOUDINARY_API_SECRET`, `ADMIN_PANEL_PASSWORD`, or `ADMIN_SESSION_SECRET` into client code or `VITE_*` variables.
 - Passwords are checked server-side with constant-time comparison and stored strictly in environment variables.
-- Uploads via `/api/media/upload` enforce MIME allowlisting, a 10 MB size limit, folder restrictions, password-session validation, and Firebase administrator verification.
+- Every database query uses parameterized placeholders (`$1`, `$2`, ...) via `@neondatabase/serverless`.
+- Uploads via `/api/media/upload` enforce MIME allowlisting, a 10 MB size limit, folder restrictions, and signed password-session validation.

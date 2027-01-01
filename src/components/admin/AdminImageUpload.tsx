@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Check, Copy, ImageIcon, Loader2, Trash2, UploadCloud } from 'lucide-react';
 import { uploadMediaToCloudinary } from '@/src/lib/cms-store';
-import { useCms } from '@/src/lib/cms-context';
 import { safeHref } from '@/src/lib/seo-engine';
 import { cn } from '@/src/lib/utils';
 
@@ -47,7 +46,6 @@ export function AdminImageUpload({
   cloudinaryConfigured,
   helperText,
 }: AdminImageUploadProps) {
-  const { getIdToken } = useCms();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -70,16 +68,11 @@ export function AdminImageUpload({
 
     setUploading(true);
     try {
-      const idToken = await getIdToken();
-      if (!idToken) {
-        throw new Error('Sign in with your administrator Google account before uploading.');
-      }
       const dataUrl = await readFileAsDataUrl(file);
       const uploaded = await uploadMediaToCloudinary({
         dataUrl,
         folder,
         fileName: file.name,
-        idToken,
       });
       onChange(uploaded.url);
       setMeta({ width: uploaded.width, height: uploaded.height, bytes: uploaded.bytes });

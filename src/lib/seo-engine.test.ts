@@ -39,7 +39,7 @@ describe('seo-engine validators and sanitizers', () => {
     assert.equal(isValidIndexNowKey('short'), false);
   });
 
-  it('slugifies titles safely for Firestore document IDs', () => {
+  it('slugifies titles safely for database document IDs', () => {
     assert.equal(slugifyId('DE-CPM Construction SaaS (v1.0)!'), 'de-cpm-construction-saas-v1-0');
   });
 

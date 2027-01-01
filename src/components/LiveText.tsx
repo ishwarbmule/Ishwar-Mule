@@ -13,7 +13,7 @@ interface LiveTextProps {
 }
 
 /**
- * Renders live-editable site copy backed by Firestore /liveEdits/{editKey}.
+ * Renders live-editable site copy backed by Neon PostgreSQL live_edits table.
  * When an admin enables Visual Live-Edit Mode, clicking the text opens an
  * inline editor directly over the rendered page.
  */
