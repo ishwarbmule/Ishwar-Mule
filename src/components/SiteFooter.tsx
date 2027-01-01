@@ -1,7 +1,6 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { PROFILE } from '@/src/lib/resume-data';
 import { BrandMark } from '@/src/components/BrandMark';
-import { FooterAboutBanner } from '@/src/components/FooterAboutBanner';
 
 interface SiteFooterProps {
   onNavigate: (path: string) => void;
@@ -111,16 +110,17 @@ export function SiteFooter({ onNavigate, onOpenA4Copy }: SiteFooterProps) {
         </div>
       </div>
 
-      {/* Full-width 4:1 (1584 x 396 px ratio) LinkedIn-style About Me banner */}
-      <FooterAboutBanner onNavigate={onNavigate} />
-
-      <div className="max-w-[1220px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[10.5px] text-[#525252]">
+      <div className="max-w-[1220px] mx-auto px-4 sm:px-6 py-4 border-t border-[#d4d4d4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[10.5px] text-[#525252]">
         <span>
           © 2026 {PROFILE.fullName} · {PROFILE.docNumber} · All rights reserved
         </span>
-        <span>
-          Hover any media frame to view true color
-        </span>
+        <a
+          href="/brandkit"
+          onClick={(e) => handleLink(e, '/brandkit')}
+          className="text-[#404040] hover:text-[#111111] hover:underline underline-offset-4 transition-colors cursor-pointer"
+        >
+          Brand Kit
+        </a>
       </div>
     </footer>
   );

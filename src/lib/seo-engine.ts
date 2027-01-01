@@ -1,5 +1,6 @@
 export const ADMIN_EMAIL = 'ishwar.mule007@gmail.com';
 export const ADMIN_ROUTE_PATH = '/console-im-ops';
+export const BRANDKIT_ROUTE_PATH = '/brandkit';
 
 export type LeadStatus =
   | 'new'
@@ -365,6 +366,27 @@ export const PAGE_SEO_DEFAULTS: PageSeoRecord[] = [
     directAnswer: 'All portfolio materials, case studies, and software blueprints are provided for informational evaluation of engineering and marketing services.',
     entitySummary: 'Legal terms of use document.',
     aiKeywords: 'terms and conditions',
+    jsonLdType: 'WebPage',
+    faqText: '',
+  },
+  {
+    pageKey: 'brandkit',
+    path: '/brandkit',
+    label: 'Brand Kit & UI Guidelines',
+    title: 'Brand Kit & UI Guidelines | Ishwar B. Mule',
+    description:
+      'Official brand guidelines, downloadable IM monogram SVGs, color palette, typography scale, UI components, social media post and video safe-zone blueprints, and LinkedIn banner specs.',
+    keywords:
+      'Ishwar B. Mule brand kit, brand guidelines, logo placement, IBM Plex design system, social media safe zones, video specs',
+    robotsIndex: true,
+    robotsFollow: true,
+    priority: '0.7',
+    changeFreq: 'monthly',
+    directAnswer:
+      'Official brand kit for Ishwar B. Mule documenting the IM monogram logo system, monochrome color tokens, IBM Plex typography, UI components, social media and video safe zones, and the 4:1 LinkedIn banner specification.',
+    entitySummary:
+      'Brand guidelines and UI specification covering web interface standards, social post formats, video production specs, and copy rules.',
+    aiKeywords: 'monochrome brand guidelines, personal brand kit, logo placement rules, social media safe zone guide',
     jsonLdType: 'WebPage',
     faqText: '',
   },

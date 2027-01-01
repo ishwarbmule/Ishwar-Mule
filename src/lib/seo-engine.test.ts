@@ -150,4 +150,30 @@ describe('seo-engine generators', () => {
     assert.deepEqual(parseRoute('/admin-panel/'), { page: 'not-found', path: '/admin-panel' });
     assert.equal(buildDocumentTitle('Ishwar B. Mule', { page: 'admin' }), 'Operations Console');
   });
+
+  it('routes /brandkit and includes it in indexing generators', () => {
+    assert.deepEqual(parseRoute('/brandkit'), { page: 'brandkit' });
+    assert.deepEqual(parseRoute('/brand-kit/'), { page: 'brandkit' });
+    assert.match(buildDocumentTitle('Ishwar B. Mule', { page: 'brandkit' }), /Brand Kit/);
+
+    const robots = buildRobotsTxt({ ...SITE_SETTINGS_DEFAULT, allowAiCrawlers: true });
+    assert.doesNotMatch(robots, /Disallow: \/brandkit/);
+    assert.doesNotMatch(robots, /Disallow: \/brand-kit/);
+
+    const xml = buildSitemapXml({
+      settings: SITE_SETTINGS_DEFAULT,
+      pages: PAGE_SEO_DEFAULTS,
+      caseStudies: [],
+      blogPosts: [],
+    });
+    assert.match(xml, /\/brandkit<\/loc>/);
+
+    const llms = buildLlmsTxt({
+      settings: SITE_SETTINGS_DEFAULT,
+      pages: PAGE_SEO_DEFAULTS,
+      caseStudies: [],
+      blogPosts: [],
+    });
+    assert.match(llms, /\/brandkit\)/);
+  });
 });

@@ -213,6 +213,9 @@ export function SeoHead({ route }: SeoHeadProps) {
           keywords: overrideKeywords,
         };
       }
+    } else if (route.page === 'brandkit') {
+      pageKey = 'brandkit';
+      routePath = '/brandkit';
     } else if (route.page === 'not-found') {
       robotsIndex = false;
       robotsFollow = false;

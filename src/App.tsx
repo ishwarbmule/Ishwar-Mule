@@ -24,6 +24,7 @@ import { ContactPage } from '@/src/pages/ContactPage';
 import { PrivacyPolicyPage } from '@/src/pages/PrivacyPolicyPage';
 import { TermsPage } from '@/src/pages/TermsPage';
 import { AdminPage } from '@/src/pages/AdminPage';
+import { BrandKitPage } from '@/src/pages/BrandKitPage';
 import { NotFoundPage } from '@/src/pages/NotFoundPage';
 
 type WorkspaceTab = 'resume' | 'blueprints' | 'portfolio';
@@ -98,6 +99,15 @@ export default function App() {
       <CmsProvider>
         <SeoHead route={route} />
         <AdminPage onNavigate={navigate} />
+      </CmsProvider>
+    );
+  }
+
+  if (route.page === 'brandkit') {
+    return (
+      <CmsProvider>
+        <SeoHead route={route} />
+        <BrandKitPage onNavigate={navigate} />
       </CmsProvider>
     );
   }

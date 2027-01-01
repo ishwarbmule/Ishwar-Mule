@@ -9,6 +9,7 @@ export type RouteMatch =
   | { page: 'privacy' }
   | { page: 'terms' }
   | { page: 'admin' }
+  | { page: 'brandkit' }
   | { page: 'not-found'; path: string };
 
 /**
@@ -47,6 +48,9 @@ export function parseRoute(pathname: string): RouteMatch {
   }
   if (clean === '/console-im-ops') {
     return { page: 'admin' };
+  }
+  if (clean === '/brandkit' || clean === '/brand-kit') {
+    return { page: 'brandkit' };
   }
 
   return { page: 'not-found', path: clean };
@@ -93,6 +97,8 @@ export function buildDocumentTitle(baseName: string, route: RouteMatch, detailTi
       return `Terms & Conditions | ${baseName}`;
     case 'admin':
       return 'Operations Console';
+    case 'brandkit':
+      return `Brand Kit & UI Guidelines | ${baseName}`;
     case 'not-found':
       return `Page Not Found | ${baseName}`;
   }
