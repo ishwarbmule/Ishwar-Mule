@@ -1,6 +1,7 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { PROFILE } from '@/src/lib/resume-data';
 import { BrandMark } from '@/src/components/BrandMark';
+import { FooterAboutBanner } from '@/src/components/FooterAboutBanner';
 
 interface SiteFooterProps {
   onNavigate: (path: string) => void;
@@ -19,7 +20,7 @@ export function SiteFooter({ onNavigate, onOpenA4Copy }: SiteFooterProps) {
   return (
     <footer className="no-print border-t border-[#111111] bg-[#fafafa] mt-10">
       <div className="max-w-[1220px] mx-auto px-4 sm:px-6 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr_1fr] gap-8 pb-7 border-b border-[#d4d4d4]">
+        <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr_1fr] gap-8">
           {/* Brand Column */}
           <div className="space-y-3">
             <a
@@ -108,15 +109,18 @@ export function SiteFooter({ onNavigate, onOpenA4Copy }: SiteFooterProps) {
             </nav>
           </div>
         </div>
+      </div>
 
-        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[10.5px] text-[#525252]">
-          <span>
-            © 2026 {PROFILE.fullName} · {PROFILE.docNumber} · All rights reserved
-          </span>
-          <span>
-            Hover any media frame to view true color
-          </span>
-        </div>
+      {/* Full-width 4:1 (1584 x 396 px ratio) LinkedIn-style About Me banner */}
+      <FooterAboutBanner onNavigate={onNavigate} />
+
+      <div className="max-w-[1220px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[10.5px] text-[#525252]">
+        <span>
+          © 2026 {PROFILE.fullName} · {PROFILE.docNumber} · All rights reserved
+        </span>
+        <span>
+          Hover any media frame to view true color
+        </span>
       </div>
     </footer>
   );
