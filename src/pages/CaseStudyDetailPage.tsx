@@ -1,7 +1,9 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download } from 'lucide-react';
 import { useCms } from '@/src/lib/cms-context';
 import { parseFaqText } from '@/src/lib/seo-engine';
 import { MediaFrame } from '@/src/components/MediaFrame';
+import { DeCpmCaseStudyDeepDive } from '@/src/components/DeCpmCaseStudyDeepDive';
+import { DE_CPM_ASSETS } from '@/src/lib/de-cpm-case-data';
 
 interface CaseStudyDetailPageProps {
   slug: string;
@@ -58,17 +60,29 @@ export function CaseStudyDetailPage({ slug, onNavigate }: CaseStudyDetailPagePro
           <span>{cs.code}</span>
         </nav>
 
-        {cs.liveUrl && (
-          <a
-            href={cs.liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[#111111] font-medium underline underline-offset-4 hover:text-[#525252]"
-          >
-            Open Live Site
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          {cs.slug === 'de-cpm' && (
+            <a
+              href={DE_CPM_ASSETS.deckPdfUrl}
+              download={DE_CPM_ASSETS.deckPdfFilename}
+              className="inline-flex items-center gap-1.5 text-[#111111] font-medium underline underline-offset-4 hover:text-[#525252]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download Pitch Deck (PDF)
+            </a>
+          )}
+          {cs.liveUrl && (
+            <a
+              href={cs.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#111111] font-medium underline underline-offset-4 hover:text-[#525252]"
+            >
+              Open Live Site
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          )}
+        </div>
       </div>
 
       {/* Specification Title Block */}
@@ -214,6 +228,8 @@ export function CaseStudyDetailPage({ slug, onNavigate }: CaseStudyDetailPagePro
           </section>
         </aside>
       </div>
+
+      {cs.slug === 'de-cpm' && <DeCpmCaseStudyDeepDive />}
 
       {/* Previous / Next Navigation */}
       <nav aria-label="Case study pagination" className="grid grid-cols-1 sm:grid-cols-2 border border-[#111111] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#111111]">

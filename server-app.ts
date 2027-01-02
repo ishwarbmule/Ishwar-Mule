@@ -138,6 +138,205 @@ function getCloudinaryConfig(): { cloudName: string; apiKey: string; apiSecret: 
   return { cloudName, apiKey, apiSecret };
 }
 
+function stripCrlf(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getResendConfig(): { apiKey: string; fromEmail: string; receiverEmail: string } | null {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey) return null;
+  const fromEmail =
+    stripCrlf(process.env.RESEND_FROM_EMAIL || '') || 'Ishwar B. Mule <itsme@ishwarmule.in>';
+  const receiverEmail =
+    stripCrlf(process.env.CONTACT_RECEIVER_EMAIL || '') || 'ishwar.mule007@gmail.com';
+  if (!EMAIL_RE.test(receiverEmail)) return null;
+  return { apiKey, fromEmail, receiverEmail };
+}
+
+interface ResendEmailPayload {
+  from: string;
+  to: string[];
+  reply_to?: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+async function sendResendEmail(apiKey: string, payload: ResendEmailPayload): Promise<boolean> {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    console.error(`[resend] failed status=${res.status} detail=${errText.slice(0, 300)}`);
+    return false;
+  }
+  return true;
+}
+
+interface LeadEmailInput {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  company: string | null;
+  topic: string;
+  message: string;
+  sourcePage: string;
+}
+
+async function sendLeadEmails(
+  lead: LeadEmailInput,
+): Promise<{ ownerNotified: boolean; receiptSent: boolean; emailConfigured: boolean }> {
+  const cfg = getResendConfig();
+  if (!cfg) {
+    return { ownerNotified: false, receiptSent: false, emailConfigured: false };
+  }
+
+  const refCode = lead.id.slice(-6).toUpperCase();
+  const safeName = escapeHtml(lead.name);
+  const safeEmail = escapeHtml(lead.email);
+  const safePhone = escapeHtml(lead.phone || 'Not provided');
+  const safeCompany = escapeHtml(lead.company || 'Not provided');
+  const safeTopic = escapeHtml(lead.topic);
+  const safeSource = escapeHtml(lead.sourcePage);
+  const safeMessageHtml = escapeHtml(lead.message).replace(/\r?\n/g, '<br/>');
+  const submittedAt = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+
+  const ownerSubject = stripCrlf(`[New Inquiry #${refCode}] ${lead.topic} - ${lead.name}`);
+  const ownerText = [
+    `New contact inquiry received on ishwarmule.in`,
+    `Reference: ${refCode}`,
+    `Submitted: ${submittedAt}`,
+    ``,
+    `Name: ${lead.name}`,
+    `Email: ${lead.email}`,
+    `Phone / WhatsApp: ${lead.phone || 'Not provided'}`,
+    `Company / Brand: ${lead.company || 'Not provided'}`,
+    `Topic: ${lead.topic}`,
+    `Source Page: ${lead.sourcePage}`,
+    ``,
+    `Message:`,
+    lead.message,
+  ].join('\n');
+
+  const ownerHtml = `<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background:#f4f4f5;font-family:Inter,Arial,sans-serif;color:#111111;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #111111;">
+    <tr>
+      <td style="padding:20px 24px;border-bottom:1px solid #111111;background:#111111;color:#ffffff;">
+        <div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;">ISHWARMULE.IN · LEAD REF ${refCode}</div>
+        <h1 style="margin:6px 0 0;font-size:18px;font-weight:600;">New Project Inquiry</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;font-size:14px;line-height:1.6;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="6" style="border-collapse:collapse;border:1px solid #d4d4d4;font-size:13px;">
+          <tr><td style="width:140px;border-bottom:1px solid #e4e4e7;color:#525252;font-weight:600;">Name</td><td style="border-bottom:1px solid #e4e4e7;">${safeName}</td></tr>
+          <tr><td style="border-bottom:1px solid #e4e4e7;color:#525252;font-weight:600;">Email</td><td style="border-bottom:1px solid #e4e4e7;">${safeEmail}</td></tr>
+          <tr><td style="border-bottom:1px solid #e4e4e7;color:#525252;font-weight:600;">Phone / WhatsApp</td><td style="border-bottom:1px solid #e4e4e7;">${safePhone}</td></tr>
+          <tr><td style="border-bottom:1px solid #e4e4e7;color:#525252;font-weight:600;">Company / Brand</td><td style="border-bottom:1px solid #e4e4e7;">${safeCompany}</td></tr>
+          <tr><td style="border-bottom:1px solid #e4e4e7;color:#525252;font-weight:600;">Topic</td><td style="border-bottom:1px solid #e4e4e7;">${safeTopic}</td></tr>
+          <tr><td style="color:#525252;font-weight:600;">Source / Time</td><td>${safeSource} (${escapeHtml(submittedAt)})</td></tr>
+        </table>
+        <div style="margin-top:20px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#525252;">PROJECT MESSAGE</div>
+        <div style="margin-top:6px;padding:14px;border:1px solid #d4d4d4;background:#fafafa;font-size:14px;line-height:1.6;">${safeMessageHtml}</div>
+        <p style="margin:18px 0 0;font-size:12px;color:#525252;">Reply directly to this email to respond to ${safeName} (${safeEmail}).</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  // Receipt omits raw message body so the contact form cannot be abused to relay arbitrary links.
+  const receiptSubject = stripCrlf(`Inquiry received (Ref #${refCode}) - Ishwar B. Mule`);
+  const receiptText = [
+    `Hi ${lead.name},`,
+    ``,
+    `Thank you for reaching out through ishwarmule.in. This confirms that your inquiry has been received.`,
+    ``,
+    `Reference ID: ${refCode}`,
+    `Topic: ${lead.topic}`,
+    `Received: ${submittedAt}`,
+    ``,
+    `I review new project briefs personally and will reply to this email address shortly. If you want to add details or attach files, reply directly to this message.`,
+    ``,
+    `Ishwar B. Mule`,
+    `https://ishwarmule.in`,
+  ].join('\n');
+
+  const receiptHtml = `<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background:#f4f4f5;font-family:Inter,Arial,sans-serif;color:#111111;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #111111;">
+    <tr>
+      <td style="padding:20px 24px;border-bottom:1px solid #111111;background:#111111;color:#ffffff;">
+        <div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.06em;">ISHWAR B. MULE · RECEIPT ${refCode}</div>
+        <h1 style="margin:6px 0 0;font-size:18px;font-weight:600;">Inquiry Received</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;font-size:14px;line-height:1.65;color:#262626;">
+        <p style="margin:0 0 14px;">Hi ${safeName},</p>
+        <p style="margin:0 0 16px;">Thank you for reaching out through <strong>ishwarmule.in</strong>. This confirms that your project inquiry has been logged.</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse;border:1px solid #d4d4d4;background:#fafafa;font-size:13px;margin:0 0 18px;">
+          <tr><td style="width:130px;border-bottom:1px solid #e4e4e7;color:#525252;font-weight:600;">Reference ID</td><td style="border-bottom:1px solid #e4e4e7;font-family:ui-monospace,Menlo,monospace;">${refCode}</td></tr>
+          <tr><td style="border-bottom:1px solid #e4e4e7;color:#525252;font-weight:600;">Topic</td><td style="border-bottom:1px solid #e4e4e7;">${safeTopic}</td></tr>
+          <tr><td style="color:#525252;font-weight:600;">Received</td><td>${escapeHtml(submittedAt)}</td></tr>
+        </table>
+        <p style="margin:0 0 18px;">I review new briefs personally and will follow up directly. If you need to share files or extra context, reply to this email.</p>
+        <p style="margin:0;border-top:1px solid #e4e4e7;padding-top:14px;font-size:13px;color:#111111;">
+          <strong>Ishwar B. Mule</strong><br/>
+          <span style="color:#525252;">ishwarmule.in</span>
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const [ownerResult, receiptResult] = await Promise.allSettled([
+    sendResendEmail(cfg.apiKey, {
+      from: cfg.fromEmail,
+      to: [cfg.receiverEmail],
+      reply_to: lead.email,
+      subject: ownerSubject,
+      text: ownerText,
+      html: ownerHtml,
+    }),
+    sendResendEmail(cfg.apiKey, {
+      from: cfg.fromEmail,
+      to: [lead.email],
+      reply_to: cfg.receiverEmail,
+      subject: receiptSubject,
+      text: receiptText,
+      html: receiptHtml,
+    }),
+  ]);
+
+  return {
+    ownerNotified: ownerResult.status === 'fulfilled' && ownerResult.value,
+    receiptSent: receiptResult.status === 'fulfilled' && receiptResult.value,
+    emailConfigured: true,
+  };
+}
+
 function isEnvPasswordConfigured(): boolean {
   return (process.env.ADMIN_PANEL_PASSWORD || '').trim().length > 0;
 }
@@ -563,7 +762,7 @@ export function createApiApp(): Express {
 
   app.post('/api/leads', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!checkRateLimit(req, 'public-leads', 10)) {
+    if (!checkRateLimit(req, 'public-leads', 5)) {
       res.status(429).json({ error: 'Too many submissions. Wait one minute before trying again.' });
       return;
     }
@@ -602,7 +801,17 @@ export function createApiApp(): Express {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'new', 'medium')`,
         [id, name, email, phone, company, topic, message, sourcePage],
       );
-      res.status(201).json({ ok: true, id });
+      const emailResult = await sendLeadEmails({
+        id,
+        name,
+        email,
+        phone,
+        company,
+        topic,
+        message,
+        sourcePage,
+      });
+      res.status(201).json({ ok: true, id, ...emailResult });
     } catch (err) {
       handleDbError(res, err, 'POST /api/leads');
     }

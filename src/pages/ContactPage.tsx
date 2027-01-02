@@ -33,6 +33,7 @@ export function ContactPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [receiptSent, setReceiptSent] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [portraitFailed, setPortraitFailed] = useState(false);
@@ -63,7 +64,7 @@ export function ContactPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const leadId = await submitPublicLead({
+      const result = await submitPublicLead({
         name: form.name,
         email: form.email,
         phone: form.phone,
@@ -72,10 +73,12 @@ export function ContactPage() {
         message: form.message,
         sourcePage: '/contact',
       });
-      setSubmittedId(leadId);
+      setSubmittedId(result.id);
+      setReceiptSent(result.receiptSent);
       setPrepared(true);
     } catch {
       setSubmittedId(null);
+      setReceiptSent(false);
       setPrepared(true);
       setError('Could not save online right now. Use the prepared email draft below to send directly.');
     } finally {
@@ -283,7 +286,9 @@ export function ContactPage() {
               </div>
               <p className="text-xs text-[#404040] leading-relaxed">
                 {submittedId
-                  ? 'Your brief has been logged securely for follow-up. You can also send a direct copy via your email app below.'
+                  ? receiptSent
+                    ? 'Your brief has been logged and a confirmation receipt has been sent to your email address. You can also send a direct copy via your email app below.'
+                    : 'Your brief has been logged securely for follow-up. You can also send a direct copy via your email app below.'
                   : 'Open your default email app with the prefilled brief below, or copy the text to send from webmail.'}
               </p>
               <div className="flex flex-wrap items-center gap-3">

@@ -99,13 +99,31 @@ export async function fetchPublicCmsBundle(): Promise<PublicCmsBundle> {
 
 // ---- Public Lead Submission ----
 
-export async function submitPublicLead(input: PublicLeadInput): Promise<string> {
-  const data = await apiJson<{ ok: boolean; id: string }>('/api/leads', {
+export interface SubmitLeadResult {
+  id: string;
+  ownerNotified: boolean;
+  receiptSent: boolean;
+  emailConfigured: boolean;
+}
+
+export async function submitPublicLead(input: PublicLeadInput): Promise<SubmitLeadResult> {
+  const data = await apiJson<{
+    ok: boolean;
+    id: string;
+    ownerNotified?: boolean;
+    receiptSent?: boolean;
+    emailConfigured?: boolean;
+  }>('/api/leads', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  return data.id;
+  return {
+    id: data.id,
+    ownerNotified: Boolean(data.ownerNotified),
+    receiptSent: Boolean(data.receiptSent),
+    emailConfigured: Boolean(data.emailConfigured),
+  };
 }
 
 // ---- Admin Full Reads ----
