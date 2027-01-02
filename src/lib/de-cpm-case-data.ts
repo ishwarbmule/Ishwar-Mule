@@ -45,7 +45,6 @@ export interface BeforeAfterRow {
 
 export interface DeCpmScreenshot {
   file: string;
-  driveId: string;
   url: string;
   title: string;
   group: DeCpmScreenshotGroup;
@@ -54,21 +53,182 @@ export interface DeCpmScreenshot {
   caption: string;
 }
 
-function gdriveImg(id: string, width: number): string {
-  return `https://lh3.googleusercontent.com/d/${id}=w${width}`;
+export interface DeCpmLeakageBar {
+  label: string;
+  range: string;
+  note: string;
+  pct: number;
+}
+
+export interface DeCpmPipelineStage {
+  step: string;
+  title: string;
+  role: string;
+  control: string;
+}
+
+export interface DeCpmStoryChapter {
+  id: string;
+  number: string;
+  kicker: string;
+  title: string;
+  problemTag: string;
+  problemStat: string;
+  summary: string;
+  howItWorks: string[];
+  outcome: string;
+  heroShot: string;
+  secondaryShots: string[];
+  categoriesSolved: string;
 }
 
 export const DE_CPM_ASSETS = {
+  heroDashboardUrl: '/assets/de-cpm/dashboard.jpg',
   deckPdfUrl: '/assets/aistudio/DE-CPM-Presentation__3__263853bb.pdf',
   deckPdfFilename: 'DE-CPM-Demo-Pitch-Deck.pdf',
   deckSlideCount: 38,
   linkedinPdfUrl: '/assets/DE-CPM-LinkedIn-Case-Study-Square.pdf',
   linkedinPdfFilename: 'DE-CPM-Case-Study-Square.pdf',
-  linkedinPdfPages: 18,
-  driveDesktopFolderUrl: 'https://drive.google.com/drive/folders/1lGnbBfQPiKbzc2W8KjFyFKMgsD_KMZPT',
-  driveMobileFolderUrl: 'https://drive.google.com/drive/folders/1AnSZcHK5RT5_LHr317DB2jzUsYzb9Ukp',
+  linkedinPdfPages: 14,
   liveDemoUrl: 'https://cpm-software.vercel.app/',
 };
+
+export const DE_CPM_LEAKAGE_BARS: DeCpmLeakageBar[] = [
+  { label: 'Diesel Theft & Fleet Variance', range: 'Rs 50 to 150 Cr', note: '30 to 50 rigs, 10% siphoning', pct: 88 },
+  { label: 'Ghost Labor & Inflated Hazri', range: 'Rs 30 to 100 Cr', note: '5% to 15% unverified headcount', pct: 64 },
+  { label: 'Material Wastage (No BOQ Check)', range: 'Rs 75 to 90 Cr', note: '5% loss at Rs 3,000 Cr scale', pct: 58 },
+  { label: 'Unclaimed Price Escalation', range: 'Rs 150+ Cr', note: '10% to 20% contract material hikes', pct: 94 },
+  { label: 'Off-Book Scrap Sales', range: 'Rs 5 to 15 Cr', note: 'Unrecorded steel and cable sales', pct: 18 },
+];
+
+export const DE_CPM_PIPELINE_STAGES: DeCpmPipelineStage[] = [
+  { step: '01', title: 'Site Request', role: 'Site Engineer', control: 'BOQ-linked indent, zero pricing shown' },
+  { step: '02', title: 'Approval', role: 'PM / CEO', control: 'Rate contract check before PO release' },
+  { step: '03', title: 'Vendor Dispatch', role: 'Vendor Portal', control: 'Mandatory truck, driver, and material photos' },
+  { step: '04', title: 'Gate Weighbridge', role: 'Supervisor', control: 'Gross, tare, net weight and inward pass' },
+  { step: '05', title: 'Pricing-Blind Receipt', role: 'Site Engineer', control: 'Verifies quantity and quality without rates' },
+  { step: '06', title: 'GRN 3-Way Match', role: 'Finance Desk', control: 'PO vs Gate vs Invoice before payment clears' },
+];
+
+export const DE_CPM_CHAPTERS: DeCpmStoryChapter[] = [
+  {
+    id: 'ch-control',
+    number: '01',
+    kicker: 'Single Point of Failure',
+    title: 'Replacing One Overloaded Brain With Nine Isolated Doors',
+    problemTag: 'Cats 01 & 14',
+    problemStat: '14 to 16 hrs/day CEO bottleneck',
+    summary:
+      'When every payment, rate decision, and project update lives inside one owner head, taking 3 days off stalls the business. DE-CPM breaks that bottleneck by giving every role its own isolated login URL and database scope.',
+    howItWorks: [
+      'Nine separate portals: CEO Admin, Project Manager, Site Engineer, Supervisor, Machine Operator, Finance, Vendor Partner, CPM Analyst, and Read-Only Auditor.',
+      'Project Hub isolates one firm and one active project at a time so GST and Non-GST/Exempt books never bleed into each other.',
+      'Every team member and supplier gets one role, one scope, and zero visibility outside their job.',
+    ],
+    outcome: 'Delegation stops being a security risk. Decisions flow without exposing total firm margins or bank balances.',
+    heroShot: 'app-hub.jpg',
+    secondaryShots: ['login-hub.jpg', 'admin-overview.jpg', 'admin-team-accounts.jpg'],
+    categoriesSolved: 'CAT 01 · CAT 14',
+  },
+  {
+    id: 'ch-site',
+    number: '02',
+    kicker: 'Site Command, Labor & Diesel',
+    title: 'Four-Minute Hazri and Same-Day Diesel Variance Flags',
+    problemTag: 'Cats 05, 06, 07 & 15',
+    problemStat: 'Rs 80 to 250 Cr combined labor & fuel exposure',
+    summary:
+      'Paper roll calls and handwritten diesel slips invite silent leakage across 40+ active sites. DE-CPM captures gang counts, site diary notes, petty cash spends, and machine running hours directly from the ground every morning.',
+    howItWorks: [
+      'Unified Approvals Queue puts pending materials, subcontractor bills, fuel refills, and petty cash into a single review screen.',
+      'Labor & Mistri Hazri pairs per-shift headcounts with site photos before feeding payroll and wage calculations.',
+      'Machinery & Diesel Logbook compares actual liters filled against expected L/hr running timers and raises variance flags the same day.',
+    ],
+    outcome: 'Morning hazri for 90 workers drops from 45 minutes on paper to 4 minutes on mobile. Fuel siphoning surfaces in week one instead of month-end.',
+    heroShot: 'approvals-queue.jpg',
+    secondaryShots: ['daily-workbook.jpg', 'labor-attendance.jpg', 'machinery-logbook.jpg', 'site-petty-cash.jpg'],
+    categoriesSolved: 'CAT 05 · CAT 06 · CAT 07 · CAT 15',
+  },
+  {
+    id: 'ch-material',
+    number: '03',
+    kicker: 'Material & Fraud Control',
+    title: 'Closing the 6-Stage Loop From Indent to 3-Way Match',
+    problemTag: 'Cats 04, 08 & 09',
+    problemStat: 'Rs 75 to 90 Cr annual wastage risk at 5%',
+    summary:
+      'Phone-call procurement creates short deliveries, inflated supplier bills, and conflicting rates across sites. DE-CPM turns every truckload into an auditable chain that stops mismatched invoices before money leaves the bank.',
+    howItWorks: [
+      'Vendors upload driver details, vehicle numbers, loaded truck photos, and dispatch challans inside their own isolated portal.',
+      'Gate & Weighbridge records gross, tare, and net weights on arrival while pricing-blind site engineers verify physical quantities.',
+      'GRN 3-Way Matching cross-checks Purchase Order, Gate entry, and Vendor Invoice automatically, locking payment queues on mismatches.',
+      'Subcontractor management tracks Thekedar bills, issued material recoveries, machinery deductions, and retention in one ledger.',
+    ],
+    outcome: 'Short deliveries and duplicate vendor billing get flagged the same day rather than during year-end reconciliation.',
+    heroShot: 'grn-matching.jpg',
+    secondaryShots: ['material-requests.jpg', 'gate-register.jpg', 'vendor-invoices.jpg', 'subcontractors.jpg'],
+    categoriesSolved: 'CAT 04 · CAT 08 · CAT 09',
+  },
+  {
+    id: 'ch-billing',
+    number: '04',
+    kicker: 'Billing, Vasuli & Retention',
+    title: 'Tracking Stuck Client Bills Desk by Desk Across Government & Private',
+    problemTag: 'Cat 16 & Cat 02',
+    problemStat: 'Rs 400+ Cr stuck Vasuli · Rs 150 Cr blocked retention',
+    summary:
+      'Contractors frequently borrow at 14% to 18% interest while their own earned bills sit forgotten across JE, EE, SE, Accounts, and Treasury desks. DE-CPM gives every rupee billed a visible owner, aging bucket, and release date.',
+    howItWorks: [
+      'RA Bills & Client Invoices produce GST-format Running Account bills linked to Measurement Book notes and retention deductions.',
+      'Receivables Aging surfaces overdue balances immediately so follow-ups happen on schedule instead of from memory.',
+      'Govt File Movement Tracker logs exactly which desk holds a bill and how many days it has been sitting there.',
+      'Retention & EMD Vault tracks bank guarantees, security deposits, and Defect Liability release dates automatically.',
+    ],
+    outcome: 'Zero forgotten EMDs or stalled RA bills. Working capital borrowing drops because Vasuli follow-up runs systematically.',
+    heroShot: 'receivables-aging.jpg',
+    secondaryShots: ['client-invoices.jpg', 'file-tracker.jpg', 'retention-emd.jpg'],
+    categoriesSolved: 'CAT 02 · CAT 16',
+  },
+  {
+    id: 'ch-finance',
+    number: '05',
+    kicker: 'Finance, Tax & Liquidity',
+    title: 'Live Project-Wise P&L Without Mixing GST and Non-GST Books',
+    problemTag: 'Cats 02, 03 & 11',
+    problemStat: 'Rs 200 to 400 Cr annual GST exposure',
+    summary:
+      'Waiting 3 weeks after month-end to learn whether a project is making or losing money burns margins silently. Daily site entries in DE-CPM roll straight into ex-GST project P&L, cash liquidity, and Indian statutory compliance.',
+    howItWorks: [
+      'Project-Wise P&L separates direct site cost (material, labor, diesel, subcontractors) from office overhead in real time.',
+      'GST Filing (GSTR-1, 3B, 9) and ITC Reconciliation Register flag suppliers who received payment without filing returns.',
+      'TDS Register handles Section 194C deductions, Form 16A tracking, and 26AS checks ahead of monthly deposit dates.',
+      'Bank & Cash Management unifies live balances across Current, OD, and CC accounts beside loan and EMI alerts.',
+    ],
+    outcome: 'Tax filing day shifts from a 2-day panic to a structured review day with clean vendor ITC visibility.',
+    heroShot: 'pnl.jpg',
+    secondaryShots: ['gst-filing.jpg', 'itc-register.jpg', 'tds-register.jpg', 'bank-cash.jpg'],
+    categoriesSolved: 'CAT 02 · CAT 03 · CAT 11',
+  },
+  {
+    id: 'ch-reports',
+    number: '06',
+    kicker: 'Reports & Read-Only Governance',
+    title: 'Monday-Morning MIS, Auto PPTs, and Zero-Edit Auditor Portals',
+    problemTag: 'Cats 12 & 13',
+    problemStat: 'Replaces 3-to-4-week year-end audit scrambles',
+    summary:
+      'Leadership should not spend Sunday night assembling site slides from WhatsApp photos. DE-CPM packages live data into board-ready MIS exports, server-generated PowerPoint reports, and read-only audit portals.',
+    howItWorks: [
+      'Executive MIS aggregates physical progress, pending approvals, cash health, and attendance into one printable briefing.',
+      'Automated Project PPT Builder generates formatted PowerPoint progress decks using live metrics and project media.',
+      'Auditor Portal exposes full money trails, bills, and immutable AuditLog histories with zero edit or delete controls.',
+    ],
+    outcome: 'Banks, CAs, and government inspectors verify records directly without pulling project managers off active sites.',
+    heroShot: 'reports-mis.jpg',
+    secondaryShots: ['project-ppt.jpg', 'auditor-desktop.jpg'],
+    categoriesSolved: 'CAT 12 · CAT 13',
+  },
+];
 
 export const DE_CPM_CORE_CRISIS = {
   eyebrow: 'OPERATIONAL PROBLEM AUDIT · ₹3,000 CR SCALE',
@@ -683,28 +843,25 @@ export const DE_CPM_BEFORE_AFTER: BeforeAfterRow[] = [
 ];
 
 export const DE_CPM_GALLERY_GROUPS: { id: DeCpmScreenshotGroup | 'all-desktop'; label: string }[] = [
-  { id: 'all-desktop', label: 'All Desktop (65)' },
-  { id: 'platform', label: 'Platform & Entry (6)' },
-  { id: 'admin', label: 'Admin Control Room (8)' },
-  { id: 'site-ops', label: 'Site Operations (11)' },
-  { id: 'procurement', label: 'Procurement & Match (6)' },
-  { id: 'billing', label: 'Billing & Vasuli (6)' },
-  { id: 'finance-tax', label: 'Finance, Tax & Banking (16)' },
-  { id: 'reports', label: 'Reports & Read-Only (12)' },
-  { id: 'mobile', label: 'Mobile PWAs (19)' },
+  { id: 'all-desktop', label: 'All Desktop (27)' },
+  { id: 'platform', label: 'Entry & Admin (5)' },
+  { id: 'site-ops', label: 'Site Ops (5)' },
+  { id: 'procurement', label: 'Material & Match (5)' },
+  { id: 'billing', label: 'Billing & Vasuli (4)' },
+  { id: 'finance-tax', label: 'Finance & Tax (5)' },
+  { id: 'reports', label: 'Reports & Audit (3)' },
+  { id: 'mobile', label: 'Mobile PWAs (6)' },
 ];
 
-const d = (
+const localDesktop = (
   file: string,
-  driveId: string,
   title: string,
   group: DeCpmScreenshotGroup,
   groupLabel: string,
   caption: string,
 ): DeCpmScreenshot => ({
   file,
-  driveId,
-  url: gdriveImg(driveId, 1400),
+  url: `/assets/de-cpm/${file}`,
   title,
   group,
   groupLabel,
@@ -712,15 +869,9 @@ const d = (
   caption,
 });
 
-const m = (
-  file: string,
-  driveId: string,
-  title: string,
-  caption: string,
-): DeCpmScreenshot => ({
+const localMobile = (file: string, title: string, caption: string): DeCpmScreenshot => ({
   file,
-  driveId,
-  url: gdriveImg(driveId, 800),
+  url: `/assets/de-cpm/${file}`,
   title,
   group: 'mobile',
   groupLabel: 'Mobile PWA',
@@ -729,103 +880,54 @@ const m = (
 });
 
 export const DE_CPM_SCREENSHOTS: DeCpmScreenshot[] = [
-  // Platform & Entry (6)
-  d('landing-hero.png', '1P0K2ZjrjU-Ao-CykMse0oZTef4FqFFnu', 'Product Landing Hero', 'platform', 'Platform & Entry', 'Public DE-CPM storefront and edition introduction.'),
-  d('landing-flow.png', '1vyQEU6vOSoMII-qI2mkoGhiYVnCTeF7p', 'Contact & Agency Section', 'platform', 'Platform & Entry', 'Closing inquiry section inviting contractors to talk with the build team.'),
-  d('landing-portals.png', '1Hiw6ZR8wjeaAqndQRtohkSpuoVhQHVcO', 'Field Hierarchy & Material Flow', 'platform', 'Platform & Entry', 'Overview of role-scoped field apps and the 6-stage material pipeline.'),
-  d('login-hub.png', '19LZntVU1m_DF98ynWBzPo8zdk-6jdtBb', 'Nine-Door Sign-In Hub', 'platform', 'Platform & Entry', 'Dedicated role login entry separating team and vendor access.'),
-  d('login-admin.png', '1B984bFB3XA7DmjHC3mrMZywToKC-ZvRz', 'CEO Admin Sign-In', 'platform', 'Platform & Entry', 'Separate owner control-room authentication URL.'),
-  d('app-hub.png', '1GBBqCOCZHH7SgVWoHiyIvK8jo0kwETHB', 'Project Hub (6 Demo Sites)', 'platform', 'Platform & Entry', 'Unified firm launcher showing all active demo sites scoped to tax mode.'),
+  // Feature & Entry / Admin (5)
+  localDesktop('dashboard.jpg', 'Main Project Operations Dashboard', 'platform', 'Entry & Admin', 'Live contract value, cash position, machine status, fuel flags, 30-day deadlines, and pending approvals.'),
+  localDesktop('app-hub.jpg', 'Project Hub (6 Demo Sites)', 'platform', 'Entry & Admin', 'Unified firm launcher showing all active sites isolated by GST or Non-GST tax mode.'),
+  localDesktop('login-hub.jpg', 'Nine-Door Sign-In Hub', 'platform', 'Entry & Admin', 'Dedicated role login entry separating internal teams, vendors, and auditors.'),
+  localDesktop('admin-overview.jpg', 'Admin Control Room Overview', 'platform', 'Entry & Admin', 'Live account counters, projects, vendor app status, and activity feed.'),
+  localDesktop('admin-team-accounts.jpg', 'Role-Scoped Team Accounts', 'platform', 'Entry & Admin', 'One account, one role, one project scope per staff member.'),
 
-  // Admin Control Room (8)
-  d('admin-Overview.png', '1kuENV0daoWVW7ealEhuSmqMmQLfOp3qi', 'Admin Overview', 'admin', 'Admin Control Room', 'Live account counters, projects, vendor app status, and activity feed.'),
-  d('admin-TeamAccounts.png', '1sKcgVth19ynGrlXtSx9X55PvO4FAElp5', 'Team Accounts', 'admin', 'Admin Control Room', 'One account, one role, one project scope per staff member.'),
-  d('admin-VendorAccess.png', '1da46I2FYdNK5l1D8eU7JqiAM5t2yXbLI', 'Vendor Portal Access', 'admin', 'Admin Control Room', 'Grant, reset, or revoke isolated Vendor App credentials.'),
-  d('admin-FirmDetails.png', '16L7V595kZy4tjIRdYmMOp0hBSaZwygLP', 'Firm Details & Tax Mode', 'admin', 'Admin Control Room', 'GSTIN, PAN, state, and address driving GST invoice headers.'),
-  d('admin-ProjectDetails.png', '1NQC04HbO0bpSxYVbQIRHKhGeunJ-zEL_', 'Project Details Master', 'admin', 'Admin Control Room', 'Contract values, clients, dates, and Govt/Private badges.'),
-  d('admin-MastersRequirements.png', '17pT0Wgymdt9dkBQ0fzyjzJMrqx8fOK9a', 'Masters & Requirements', 'admin', 'Admin Control Room', 'Shared materials, machinery, units, and rate heads.'),
-  d('admin-Security.png', '1FKFruauDNvC9FhrCb2-QmyzmOqhpITkR', 'Security & Audit Policy', 'admin', 'Admin Control Room', 'scrypt hashing, 12-hour HMAC sessions, and 5-attempt lockout.'),
-  d('firm-settings.png', '1I5E9PN1sAVjg-xDJDaBwTVr3eFWEPJPI', 'Firm Settings', 'admin', 'Admin Control Room', 'Tenant configuration, preferences, and edition controls.'),
+  // Site Ops (5)
+  localDesktop('approvals-queue.jpg', 'Unified Approvals Queue', 'site-ops', 'Site Ops', 'Single decision queue for materials, petty cash, fuel refills, and subcontractor bills.'),
+  localDesktop('daily-workbook.jpg', 'Daily Workbook (Digital Site Diary)', 'site-ops', 'Site Ops', 'Searchable site diary replacing handwritten paper logs.'),
+  localDesktop('labor-attendance.jpg', 'Labor & Mistri Hazri', 'site-ops', 'Site Ops', 'Per-shift gang counts with photo proof feeding wage sheets.'),
+  localDesktop('machinery-logbook.jpg', 'Machinery & Diesel Logbook', 'site-ops', 'Site Ops', 'Automatic fuel-variance flags comparing actual liters filled against expected running hours.'),
+  localDesktop('site-petty-cash.jpg', 'Site Petty Cash Wallet', 'site-ops', 'Site Ops', 'Categorized loose site spends with wallet balance and refill approvals.'),
 
-  // Site Operations (11)
-  d('project-hub.png', '1IqpWygFbbF47wocMccWY4sz-PX797yB3', 'Project Hub', 'site-ops', 'Site Operations', 'One firm, one project at a time: switch context cleanly across sites.'),
-  d('new-project.png', '1M03hk2UddsBTKC60VPhbeOIfANHKU9vP', 'Create New Project', 'site-ops', 'Site Operations', 'Setup workflow for Govt, Private, NGO, or PPP contracts.'),
-  d('dashboard.png', '1ZC8scOUeNmmaFCbCufS_hlKsqPEhOaao', 'Project Operations Dashboard', 'site-ops', 'Site Operations', 'Contract value, cash strip, machine status, fuel flags, and 30-day deadlines.'),
-  d('approvals-queue.png', '1l3-mLJD4JUejXCWbGqhMOsW0XVD0iJRx', 'Approvals Queue', 'site-ops', 'Site Operations', 'Single decision queue for materials, petty cash, fuel, and bills.'),
-  d('daily-workbook.png', '1QAjfXzbETBkM8opKzuIWUGVR_ud5Jm0-', 'Daily Workbook', 'site-ops', 'Site Operations', 'Searchable digital site diary replacing paper logs.'),
-  d('broadcast-tasks.png', '1HfNp1966Xr9y-gRQ07O9QqEKAI0Ez91m', 'Task Broadcast', 'site-ops', 'Site Operations', 'Assign tasks by priority and due date with mandatory photo proof.'),
-  d('material-requests.png', '13nV4-B9HncGel9GHK2SpW5BpDe_wNS3c', 'Material Receipt & Issue', 'site-ops', 'Site Operations', '6-stage material pipeline tracking indents from request to site receipt.'),
-  d('gate-register.png', '15_Orh0HQ8ZXX3FwRSP3Ab6dhRAU-8nRv', 'Gate & Weighbridge Log', 'site-ops', 'Site Operations', 'Inward/outward passes recording vehicle, gross/tare/net weight, and photos.'),
-  d('labor-attendance.png', '19esNCOnz-zWqnespExNdmK_LjGaiE2bS', 'Labor & Mistri Hazri', 'site-ops', 'Site Operations', 'Per-shift gang counts with photo proof feeding wage calculation.'),
-  d('machinery-logbook.png', '1NtZAOLMD-lcihU3GWS7Xkia_rxuQVBhD', 'Machinery & Diesel Logbook', 'site-ops', 'Site Operations', 'Automatic fuel-variance flags comparing actual L filled vs expected hours.'),
-  d('site-petty-cash.png', '1WJzFkzhyYIzYx6PgRPbVeZ2glGfLcAw6', 'Site Petty Cash Wallet', 'site-ops', 'Site Operations', 'Categorized loose site spends with wallet balance and refill approvals.'),
+  // Material & Match (5)
+  localDesktop('material-requests.jpg', 'Material Receipt & Issue Pipeline', 'procurement', 'Material & Match', '6-stage material pipeline tracking indents from request to site receipt.'),
+  localDesktop('gate-register.jpg', 'Gate & Weighbridge Log', 'procurement', 'Material & Match', 'Inward and outward passes capturing vehicle, gross, tare, and net weights with photos.'),
+  localDesktop('grn-matching.jpg', 'GRN & 3-Way Matching', 'procurement', 'Material & Match', 'Matches PO vs Gate Weighbridge entry vs Goods Received Note before payout.'),
+  localDesktop('vendor-invoices.jpg', 'Vendor Invoices & Hold Rules', 'procurement', 'Material & Match', 'Blocks mismatched or duplicate vendor bills before they enter payment runs.'),
+  localDesktop('subcontractors.jpg', 'Subcontractors Management', 'procurement', 'Material & Match', 'Tracks Thekedar bills, issued material recoveries, machinery deductions, and retention.'),
 
-  // Procurement & Match (6)
-  d('vendor-directory.png', '1RKFN_svjkG3o5Ur76lmVqI0rfwtdNeuZ', 'Vendor Master Directory', 'procurement', 'Procurement & Match', 'Supplier GSTIN, categories, terms, and performance context.'),
-  d('purchase-orders.png', '1VvAIwf1I-qB-AXYY9JQu2f3ARELjeF90', 'Rate Contracts & POs', 'procurement', 'Procurement & Match', 'Approved purchase orders locked to agreed material rates.'),
-  d('grn-matching.png', '1BjH48ucGgTEROib5sMHpFmu-1E3G7p4v', 'GRN & 3-Way Matching', 'procurement', 'Procurement & Match', 'Matches PO vs Gate Weighbridge entry vs Goods Received Note.'),
-  d('vendor-invoices.png', '1Zo3fjlWL_PnnmMlZM9jEUrGKCgiMCUjL', 'Vendor Invoices & Matching', 'procurement', 'Procurement & Match', 'Blocks mismatched invoices before they reach the payment queue.'),
-  d('vendor-payments.png', '1THC89vw2wsfgFMO-btjrA8-rSmepVI7L', 'Vendor Payment Management', 'procurement', 'Procurement & Match', 'Scheduled settlement runs with TDS handled line by line.'),
-  d('subcontractors.png', '1DB2bRwdWUxVHVhUrK_dgk0Wqk1_2Afic', 'Subcontractors Management', 'procurement', 'Procurement & Match', 'Tracks Thekedar bills, issued material, machinery deductions, and retention.'),
+  // Billing & Vasuli (4)
+  localDesktop('client-invoices.jpg', 'RA Bills & Client Invoices', 'billing', 'Billing & Vasuli', 'GST-format Running Account bills with retention and Measurement Book tracking.'),
+  localDesktop('receivables-aging.jpg', 'Receivables Aging (Vasuli)', 'billing', 'Billing & Vasuli', 'Aging buckets surfacing overdue client balances across active contracts.'),
+  localDesktop('file-tracker.jpg', 'Govt File Movement Tracker', 'billing', 'Billing & Vasuli', 'Tracks bill movement desk by desk across JE, EE, SE, Accounts, and Treasury.'),
+  localDesktop('retention-emd.jpg', 'Retention & EMD Vault', 'billing', 'Billing & Vasuli', 'Monitors blocked retention money, bank guarantees, and Defect Liability release dates.'),
 
-  // Billing & Vasuli (6)
-  d('client-invoices.png', '1Ssihb8mlYj8hp1UOOXsDsvpaWRQlBWs-', 'RA Bills & Client Invoices', 'billing', 'Billing & Vasuli', 'GST-format Running Account bills with retention and MB note tracking.'),
-  d('receivables-aging.png', '1t09SUmEQvZ5WWqT3DE4Ui-bPgTnak2b0', 'Receivables Aging (Vasuli)', 'billing', 'Billing & Vasuli', 'Aging buckets surfacing overdue client balances clearly.'),
-  d('file-tracker.png', '1XNRPYh5M9FD-QaWF8KEgrxy4Qp8gZVuZ', 'Govt File Movement Tracker', 'billing', 'Billing & Vasuli', 'Tracks bill movement desk by desk across JE, EE, SE, Accounts, and Treasury.'),
-  d('client-receipts.png', '10bMUjJUljuGJWXmCv7FGmXWrAQCs_kQ7', 'Client Receipts & TDS Certs', 'billing', 'Billing & Vasuli', 'Logs collections alongside Form 16A certificate collection status.'),
-  d('retention-emd.png', '1X0yGnN5pX_kysD7IIQ8WnhPCkutn1q9L', 'Retention & EMD Vault', 'billing', 'Billing & Vasuli', 'Monitors blocked retention money, BGs, and Defect Liability release dates.'),
-  d('advances-emd.png', '1uDYbn59DT3Knfv9Yz2xVmC5BXO7z43m6', 'Mobilization Advances & EMD', 'billing', 'Billing & Vasuli', 'Tracks advance recoveries and security deposits per contract.'),
+  // Finance & Tax (5)
+  localDesktop('pnl.jpg', 'Project-Wise P&L (ex-GST)', 'finance-tax', 'Finance & Tax', 'Live revenue versus material, labor, fuel, and subcontractor cost shares.'),
+  localDesktop('gst-filing.jpg', 'GST Filing (GSTR-1, 3B, 9)', 'finance-tax', 'Finance & Tax', 'Output tax, ITC balance, net payable, and 90-day filing checklist.'),
+  localDesktop('itc-register.jpg', 'ITC Reconciliation Register', 'finance-tax', 'Finance & Tax', 'Flags suppliers who received payment without filing GST returns.'),
+  localDesktop('tds-register.jpg', 'TDS Register (194C / 26AS)', 'finance-tax', 'Finance & Tax', 'Centralizes deducted, payable, and Form 16A certificate-collected TDS entries.'),
+  localDesktop('bank-cash.jpg', 'Bank & Cash Management', 'finance-tax', 'Finance & Tax', 'Live consolidated balances across Current, OD, and CC accounts.'),
 
-  // Finance, Tax & Banking (16)
-  d('pnl.png', '1IIYlzftYTRy3Pm08OT30tW2CN1ISM-zm', 'Project-Wise P&L (ex-GST)', 'finance-tax', 'Finance, Tax & Banking', 'Live revenue vs material, labor, fuel, and subcontractor expense shares.'),
-  d('wip-tracker.png', '1dGbvda-DdX1WoxWmW6gEKREqQVmFuOez', 'WIP Tracker', 'finance-tax', 'Finance, Tax & Banking', 'Tracks cost incurred vs revenue billed for accurate bank reporting.'),
-  d('daybook.png', '1W5sEwqt22Zi9zhUWTeBc5lcGIa6cona7', 'Daybook & Journals', 'finance-tax', 'Finance, Tax & Banking', 'Chronological financial posting ledger linked to site approvals.'),
-  d('accounts.png', '1Y29FuF3V54Sj7FQsyFSHtCWSktDs7Yzc', 'Chart of Accounts & Ledgers', 'finance-tax', 'Finance, Tax & Banking', 'Structured accounting heads keeping overhead separate from site costs.'),
-  d('gst-filing.png', '1PlNU1NPfJEn9XymyBZZelpS1vrcTs8bz', 'GST Filing (GSTR-1, 3B, 9)', 'finance-tax', 'Finance, Tax & Banking', 'Output tax, ITC, net payable, and 90-day filing checklist.'),
-  d('itc-register.png', '1MGvRCQLAN4ft-Sar1-LI6kMBumOvH5gP', 'ITC Reconciliation Register', 'finance-tax', 'Finance, Tax & Banking', 'Flags vendors who took payment without filing GST returns.'),
-  d('tds-register.png', '1jgb7X84IIGfAtkJVpDAx27hshMKr9FSt', 'TDS Register (194C / 26AS)', 'finance-tax', 'Finance, Tax & Banking', 'Centralizes deducted, payable, and certificate-collected TDS rows.'),
-  d('tax-calendar.png', '1TFxmkuRUQizj0MrXPIrcmsLhNdB0jMYL', 'Tax Compliance Calendar', 'finance-tax', 'Finance, Tax & Banking', 'Upcoming GST, TDS, and advance tax due dates ahead of deadlines.'),
-  d('bank-cash.png', '18jlgymWPiufGfzhrav2S9vjQ9_RNwlRc', 'Bank & Cash Management', 'finance-tax', 'Finance, Tax & Banking', 'Live consolidated balances across Current, OD, and CC accounts.'),
-  d('bank-accounts.png', '1qX3LoPU9WxW39ZBwVPaDDNj9gu1gLdMe', 'Bank Account Register', 'finance-tax', 'Finance, Tax & Banking', 'Multi-bank account directory with inflows and outflows.'),
-  d('loan-management.png', '1_-DrS15vgbiIPaX1bCy8S1dJ9PwkvAPv', 'Loan Management', 'finance-tax', 'Finance, Tax & Banking', 'Term loans, equipment financing, and total debt visibility.'),
-  d('emi-calendar.png', '1aZeGl1V180AAeSB4dAC2o88pghSMC-ON', 'EMI Calendar', 'finance-tax', 'Finance, Tax & Banking', 'Scheduled loan repayments with advance due alerts.'),
-  d('payroll.png', '1-USGmd9xFm_x-pFOueYgvL1A2Yxo6wxn', 'Staff Payroll', 'finance-tax', 'Finance, Tax & Banking', 'Attendance-fed payroll tracking wages, staff check-ins, and statutory items.'),
-  d('scrap-income.png', '1LB7-bwaKokm0q2-6hv3jrO_8xkyhV05v', 'Scrap & Waste Income', 'finance-tax', 'Finance, Tax & Banking', 'Logs authorized scrap sales directly into project financials.'),
-  d('finance-desktop.png', '14sqOe58aK4OGrpB8d-YLmHaKC19spnQB', 'Finance Portal Home', 'finance-tax', 'Finance, Tax & Banking', 'Dedicated Finance & Accounts desk isolated from admin security.'),
-  d('alerts-notifications.png', '19nLrPith6sFeTHb2DEilqAi24IqqfSzm', 'Alerts & Notifications', 'finance-tax', 'Finance, Tax & Banking', 'Automated flags for deadlines, fuel anomalies, and approvals.'),
+  // Reports & Audit (3)
+  localDesktop('reports-mis.jpg', 'Executive MIS Reports', 'reports', 'Reports & Audit', 'One-page project progress, pending approvals, and attendance briefing.'),
+  localDesktop('project-ppt.jpg', 'Automated Project PPT Builder', 'reports', 'Reports & Audit', 'Server-side PowerPoint report generator using live metrics and project photos.'),
+  localDesktop('auditor-desktop.jpg', 'Auditor Portal (Read-Only)', 'reports', 'Reports & Audit', 'Full visibility into records and money trails with zero edit buttons.'),
 
-  // Reports & Read-Only (12)
-  d('reports-mis.png', '18jAFA52AOdU2ty3r6wPcZT0UDoIJ5iH5', 'Executive MIS Reports', 'reports', 'Reports & Read-Only', 'One-page project progress, pending approvals, and attendance summaries.'),
-  d('reports-financial.png', '1v8PVruhfvGkWeCfH6lbKT5V-4Nh-n055', 'Financial Reports', 'reports', 'Reports & Read-Only', 'Filterable P&L, receivables, payables, and tax exports.'),
-  d('reports-operational.png', '1fhUbeGM-PVs-N8ilTffH-8SgtCKkdev6', 'Operational Reports', 'reports', 'Reports & Read-Only', 'Site logs, machine utilization, diesel variance, and hazri audits.'),
-  d('reports-export.png', '1fh2j72MXD8ZSJvN4QsX-vo77PjxdKKsD', 'Export Center', 'reports', 'Reports & Read-Only', 'One-click Excel and PDF bundles for CAs, banks, and clients.'),
-  d('project-ppt.png', '1kEY6ZI2RRe2Grp1P5wEgUMr06TPFh1aD', 'Automated Project PPTs', 'reports', 'Reports & Read-Only', 'Server-side PowerPoint report builder using project media.'),
-  d('document-vault.png', '1MJd3t34dvHlGPPFa6yWthqzqv_pX-8w3', 'Document Vault', 'reports', 'Reports & Read-Only', 'Searchable repository for contracts, BOQs, drawings, and NOCs.'),
-  d('milestones.png', '1SvpOO-pxMijqm7STICzTcR4CLj4Md31W', 'Project Milestones', 'reports', 'Reports & Read-Only', 'Milestone weights driving physical completion percentages.'),
-  d('site-progress.png', '1yWsDEmnebjKZ3FIsVKbslBtGklY5Uull', 'Site Progress & Photos', 'reports', 'Reports & Read-Only', 'Timestamped, project-tagged site evidence archive.'),
-  d('requirements.png', '1O2SD0-kzKOfBUKLs7x1ypFeoRIoQ_cdw', 'BOQ & Requirements', 'reports', 'Reports & Read-Only', 'Baseline BOQ specs tied to material consumption tracking.'),
-  d('project-team.png', '1NEkLX99p_cqZtmVAiqlpMzgSgX-36w1s', 'Project Team Assignment', 'reports', 'Reports & Read-Only', 'Maps engineers, supervisors, and operators to exact projects.'),
-  d('analyst-console.png', '1Rb2XfHh6Kj-JDtRJZ2tDuoS5_LW9-hYl', 'CPM Analyst Console', 'reports', 'Reports & Read-Only', 'Read-only cross-project monetary charts and cash analytics.'),
-  d('auditor-desktop.png', '1uVM3wEhCyiGN--lL5uBdHCcYfZfenLxb', 'Auditor Portal (Read-Only)', 'reports', 'Reports & Read-Only', 'Full visibility into records and money trails with zero edit buttons.'),
-
-  // Mobile PWAs (19)
-  m('m-login-hub.png', '16RtIWfrl8hTDvjy0hG8-yBSrip4xtXi4', 'Mobile Sign-In Hub', 'Role-specific PWA install screen for Android and iOS.'),
-  m('m-engineer-home.png', '1GQnyNXR65eVnMwxaZ9_kS5YAPYBQOZ6O', 'Site Engineer: Home', 'Incoming deliveries and tasks with zero pricing exposed.'),
-  m('m-engineer-actions.png', '14XqMIQwwWpyaBL9hIvRoOoEbcqswwvQ-', 'Site Engineer: Actions', 'Quick mobile field entry actions and photo proof capture.'),
-  m('m-engineer-requests.png', '1hnIh7f5hmty5JNFZBF2gXcZQpfksE-nW', 'Site Engineer: Requests', 'Track material requests from indent to site arrival.'),
-  m('m-engineer-workbook.png', '19WxFHG-XwMs712jM2sFf4jDeEpFJXtjo', 'Site Engineer: Workbook', 'Log daily work, hours, and site notes in under a minute.'),
-  m('m-operator-shift.png', '1CJywYacUhtUqYLBJr0WdJXMC2zTQCwoC', 'Operator: Machine Ready', 'One-tap shift start with fuel request and breakdown trigger.'),
-  m('m-operator-shift-running.png', '1gOKQ2EI52p9BYs2Tak9JzSkotc1usXqx', 'Operator: Active Shift', 'Live running shift timer visible to the admin console.'),
-  m('m-operator-tasks.png', '1p7IdkF1dUCkwb1NxMquvli4dAyau5ew1', 'Operator: Tasks', 'Daily machine assignments scoped to the operator.'),
-  m('m-operator-logbook.png', '1V59gYasSTsPUPkFHuGm1Lyw7ryIr_Qwc', 'Operator: Logbook', 'Historical hours, diesel fills, and variance flags.'),
-  m('m-manager-home.png', '1UTjx8UJthJwBhmL2p-R-PUeZUWF-PD8V', 'Manager: Home', 'Project Hub switching directly from the manager phone.'),
-  m('m-manager-approvals.png', '1YpHUd5GIx1p9zfRiUlETJTslpmeHeRDP', 'Manager: Approvals', 'Approve or reject site requests between meetings.'),
-  m('m-manager-attendance.png', '1rjMNzPqoNXU2znp2NWgd9JZ5VqQSBNoU', 'Manager: Attendance', 'Verify team and labor hazri counts from site.'),
-  m('m-vendor-requests.png', '1z_pCedYU5wMwb8eks8rbBOOy0rma_woE', 'Vendor: New Requests', 'Isolated supplier queue showing only their own orders.'),
-  m('m-vendor-dispatch.png', '1CpdR2Gy6ewvkOxRqGkcC-zVOUWjZWQLU', 'Vendor: Dispatch Queue', 'Accepted deliveries awaiting vehicle dispatch.'),
-  m('m-vendor-dispatch-form.png', '1Mt6t_9Y5d0-_1hpCpAl7F4nOE1pRLapj', 'Vendor: Dispatch Form', 'Mandatory driver, vehicle, loaded truck, and material photos.'),
-  m('m-vendor-history.png', '1thp0FPoNcrBDi5F5q2AIc8pLVd1RdcDV', 'Vendor: Delivery History', 'Completed dispatch log isolated from other suppliers.'),
-  m('m-finance-home.png', '13vUjkYHOV557D5JSVtO-r3E0bKLoqIFY', 'Finance: Mobile Desk', 'Billing, payables, and GST snapshots on mobile.'),
-  m('m-supervisor-home.png', '1gt-sKuETww5TGBtx31edzOQSncaVRFFb', 'Supervisor: Field Home', 'Daily site labor, task, and photo reporting screen.'),
-  m('m-auditor-home.png', '1hg4e0Ylx09mYo0SGQ7qGLkXrcWfdYp0m', 'Auditor: Read-Only App', 'Mobile read-only access to firm records and trails.'),
+  // Mobile Field PWAs (6)
+  localMobile('m-login-hub.jpg', 'Mobile Sign-In Hub', 'Role-specific PWA install screen for Android and iOS.'),
+  localMobile('m-engineer-home.jpg', 'Site Engineer App', 'Pricing-blind incoming deliveries and field tasks.'),
+  localMobile('m-operator-shift-running.jpg', 'Operator Active Shift', 'Live running shift timer linked to diesel logs.'),
+  localMobile('m-manager-approvals.jpg', 'Manager Approvals', 'Approve or reject site requests between site visits.'),
+  localMobile('m-vendor-dispatch-form.jpg', 'Vendor Dispatch Form', 'Mandatory driver, vehicle, truck, and material photos.'),
+  localMobile('m-auditor-home.jpg', 'Auditor Mobile App', 'Read-only mobile access to firm records and trails.'),
 ];
+
+export const DE_CPM_SCREENSHOT_MAP: Record<string, DeCpmScreenshot> = Object.fromEntries(
+  DE_CPM_SCREENSHOTS.map((s) => [s.file, s]),
+);

@@ -784,13 +784,25 @@ export interface JsonLdInput {
   directAnswer?: string;
   entitySummary?: string;
   faqText?: string;
+  breadcrumbs?: Array<{ name: string; url: string }>;
   article?: {
     type: string;
     headline: string;
     datePublished?: string;
     imageUrl?: string;
     keywords?: string;
+    featureList?: string[];
+    operatingSystem?: string;
+    applicationCategory?: string;
   };
+}
+
+function resolveAbsoluteUrl(baseUrl: string, raw?: string): string | undefined {
+  const safe = safeHref(raw);
+  if (!safe) return undefined;
+  if (safe.startsWith('http://') || safe.startsWith('https://')) return safe;
+  if (safe.startsWith('/')) return `${baseUrl}${safe}`;
+  return undefined;
 }
 
 export function buildJsonLdGraph(input: JsonLdInput): Record<string, unknown> {
@@ -837,23 +849,59 @@ export function buildJsonLdGraph(input: JsonLdInput): Record<string, unknown> {
     },
   ];
 
-  if (input.article) {
-    const safeImg = safeHref(input.article.imageUrl);
+  if (input.breadcrumbs && input.breadcrumbs.length > 0) {
     graph.push({
-      '@type': input.article.type || 'Article',
-      headline: input.article.headline,
-      description: input.directAnswer || input.description,
-      author: {
-        '@id': `${baseUrl}/#person`,
-      },
-      publisher: {
-        '@id': `${baseUrl}/#organization`,
-      },
-      mainEntityOfPage: input.canonicalUrl,
-      datePublished: input.article.datePublished || undefined,
-      image: safeImg && safeImg.startsWith('http') ? safeImg : undefined,
-      keywords: input.article.keywords || undefined,
+      '@type': 'BreadcrumbList',
+      itemListElement: input.breadcrumbs.map((crumb, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: crumb.name,
+        item: crumb.url,
+      })),
     });
+  }
+
+  if (input.article) {
+    const absImg = resolveAbsoluteUrl(baseUrl, input.article.imageUrl);
+    if (input.article.type === 'SoftwareApplication') {
+      graph.push({
+        '@type': 'SoftwareApplication',
+        name: input.article.headline,
+        description: input.directAnswer || input.description,
+        applicationCategory: input.article.applicationCategory || 'BusinessApplication',
+        operatingSystem: input.article.operatingSystem || 'Web, Android, iOS (PWA)',
+        url: input.canonicalUrl,
+        screenshot: absImg || undefined,
+        image: absImg || undefined,
+        featureList: input.article.featureList || undefined,
+        keywords: input.article.keywords || undefined,
+        author: {
+          '@id': `${baseUrl}/#person`,
+        },
+        publisher: {
+          '@id': `${baseUrl}/#organization`,
+        },
+        creator: {
+          '@id': `${baseUrl}/#organization`,
+        },
+      });
+    } else {
+      graph.push({
+        '@type': input.article.type || 'Article',
+        headline: input.article.headline,
+        description: input.directAnswer || input.description,
+        author: {
+          '@id': `${baseUrl}/#person`,
+        },
+        publisher: {
+          '@id': `${baseUrl}/#organization`,
+        },
+        mainEntityOfPage: input.canonicalUrl,
+        datePublished: input.article.datePublished || undefined,
+        image: absImg || undefined,
+        keywords: input.article.keywords || undefined,
+      });
+    }
   }
 
   const faqs = parseFaqText(input.faqText);

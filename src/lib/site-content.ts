@@ -1,5 +1,4 @@
 import caseDmkErpImg from '@/src/assets/images/case_dmk_erp_1798638795880.jpg';
-import caseDecpmSiteImg from '@/src/assets/images/case_decpm_site_1798638793042.jpg';
 import caseRajbariHotelImg from '@/src/assets/images/case_rajbari_hotel_1798638798306.jpg';
 import caseCarmaxxStudioImg from '@/src/assets/images/case_carmaxx_studio_1798638793963.jpg';
 import caseKartikiResinImg from '@/src/assets/images/case_kartiki_resin_1798638796467.jpg';
@@ -50,6 +49,14 @@ export interface CaseStudyRecord {
   featured?: boolean;
   linkedWebBuildId?: string;
   linkedProductId?: 'dmk-erp' | 'de-cpm' | 'techguild';
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  directAnswer?: string;
+  entityNames?: string;
+  canonicalUrl?: string;
+  jsonLdType?: string;
+  faqText?: string;
 }
 
 export type BlogCategory = 'all' | 'seo-ai' | 'engineering' | 'growth' | 'newsroom';
@@ -156,7 +163,7 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       '9 dedicated role portals with isolated login URLs and installable Android/iOS PWA manifests',
       '50+ Prisma models and 40+ API route groups enforcing GST and Non-GST company isolation',
       '38-slide interactive demo pitch presentation (downloadable PDF on this sheet)',
-      '84 documented live software screenshots (65 desktop + 19 mobile PWA views)',
+      '33 curated real software screenshots embedded locally (27 desktop + 6 mobile PWA views) with 14-slide square LinkedIn deck',
       'Automated PowerPoint progress report generator (pptxgenjs) and public pricing site on Vercel',
     ],
     stack: ['Next.js 16', 'TypeScript 5', 'Prisma ORM', 'SQLite / Neon Postgres', 'Tailwind CSS 4', 'Recharts', 'pptxgenjs'],
@@ -173,10 +180,28 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       'Turns Sunday-night manual reporting and 3-week audit scrambles into one-click Executive MIS PDF/Excel exports and automated PowerPoint decks.',
     ],
     media: {
-      src: caseDecpmSiteImg,
-      alt: 'Commercial construction site at golden hour with structural steel frame, blueprints, and tablet',
-      caption: 'FIG. CS-02 · Site operations, material verification, and role-based mobile workflows',
+      src: '/assets/de-cpm/dashboard.jpg',
+      alt: 'DE-CPM realtime main project operations dashboard showing Rs 182 Cr contract value, cash position, machine status, fuel variance flags, upcoming deadlines, and pending approvals',
+      caption: 'FIG. CS-02 · Realtime DE-CPM project operations dashboard showing contract value, cash position, fuel flags, and approvals',
     },
+    seoTitle: 'DE-CPM Case Study: Construction ERP for Rs 3,000 Cr Firms',
+    seoDescription:
+      'How DE-CPM replaces WhatsApp and paper across Rs 3,000 Cr construction firms with 47 modules, 9 role PWAs, GST isolation, and 3-way matching.',
+    seoKeywords:
+      'DE-CPM, construction project management software India, construction ERP case study, GST Non-GST construction software, 3-way matching GRN construction, diesel theft tracking software, RA billing Vasuli software, Ishwar B. Mule, Domain Expansion',
+    directAnswer:
+      'DE-CPM is a role-scoped construction project management platform built by Ishwar B. Mule at Domain Expansion to replace memory, paper diaries, and WhatsApp operations in Indian contracting firms handling up to Rs 3,000 Cr in annual projects. It ships 47 admin sections, 9 isolated role PWAs, 50+ Prisma database models, a 6-stage material-to-money pipeline with GRN 3-way matching, and strict GST vs Non-GST database isolation from a single codebase.',
+    entityNames:
+      'DE-CPM, Domain Expansion, Ishwar B. Mule, Construction Project Management Software India, Next.js 16, Prisma ORM, GSTR-1, GSTR-3B, TDS 194C, GRN 3-Way Match, Running Account Bills',
+    jsonLdType: 'SoftwareApplication',
+    faqText: [
+      'Q: What problem does DE-CPM solve for construction firms?\nA: DE-CPM eliminates the single-person operational bottleneck where a contracting firm managing Rs 3,000 Cr across Government, Private, NGO, and PPP projects relies on one CEO memory, paper diaries, and scattered WhatsApp threads. It documents and addresses 16 crisis categories and 84 failure points responsible for an estimated Rs 127 to 275 Cr in annual leakage.',
+      'Q: How does DE-CPM stop material theft, ghost labor, and diesel siphoning?\nA: Every material indent follows a 6-stage pipeline from request to vendor dispatch with truck photos, weighbridge weights, pricing-blind site receipt, and GRN 3-way matching. Morning hazri for 90 workers compresses from 45 minutes to 4 minutes with photo proof, and machine operator shifts flag abnormal diesel burn per running hour on the same day.',
+      'Q: Can field engineers or vendors see project profit margins and rates?\nA: No. DE-CPM enforces server-side financial blindness. Site engineers, supervisors, and machine operators never receive monetary fields from API responses, and vendors only see their own assigned orders and dispatch forms.',
+      'Q: How does DE-CPM handle firms running both GST and Non-GST projects?\nA: DE-CPM isolates GST-registered and Non-GST or Exempt firms in separate database scopes using signed-claim AsyncLocalStorage switching. Teams switch cleanly between firms without mixing GSTR-1, GSTR-3B, ITC reconciliation, or TDS 194C entries.',
+      'Q: How fast can leadership track stuck client bills and retention money?\nA: DE-CPM includes dedicated RA billing, Receivables Aging (Vasuli) buckets, a desk-by-desk Government File Movement Tracker (JE, EE, SE, Accounts, Treasury), and a Retention and EMD Vault tracking bank guarantees and Defect Liability release dates.',
+      'Q: What commercial editions and technology stack power DE-CPM?\nA: DE-CPM runs on Next.js 16, TypeScript 5, Prisma ORM, SQLite or Neon Postgres, Tailwind CSS 4, Recharts, and pptxgenjs. One codebase ships three editions: Live Demo, One-Time License, and Multi-Tenant SaaS with installable Android and iOS PWAs for all 9 roles.',
+    ].join('\n\n'),
   },
   {
     slug: 'b2b-dmk-mart',

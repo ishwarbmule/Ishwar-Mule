@@ -144,16 +144,34 @@ export function SeoHead({ route }: SeoHeadProps) {
     let robotsIndex = true;
     let robotsFollow = true;
     let pageType = 'WebPage';
+    let breadcrumbs: Array<{ name: string; url: string }> | undefined;
     let articleMeta:
-      | { type: string; headline: string; datePublished?: string; imageUrl?: string; keywords?: string }
+      | {
+          type: string;
+          headline: string;
+          datePublished?: string;
+          imageUrl?: string;
+          keywords?: string;
+          featureList?: string[];
+          operatingSystem?: string;
+          applicationCategory?: string;
+        }
       | undefined;
 
     if (route.page === 'portfolio') {
       pageKey = 'portfolio';
       routePath = '/portfolio';
+      breadcrumbs = [
+        { name: 'Home', url: `${baseUrl}/` },
+        { name: 'Portfolio', url: `${baseUrl}/portfolio` },
+      ];
     } else if (route.page === 'case-studies') {
       pageKey = 'case-studies';
       routePath = '/case-studies';
+      breadcrumbs = [
+        { name: 'Home', url: `${baseUrl}/` },
+        { name: 'Case Studies', url: `${baseUrl}/case-studies` },
+      ];
     } else if (route.page === 'blog') {
       pageKey = 'blog';
       routePath = '/blog';
@@ -182,11 +200,19 @@ export function SeoHead({ route }: SeoHeadProps) {
         overrideOgImage = cs.media.src;
         robotsIndex = cs.robotsIndex !== false;
         pageType = cs.jsonLdType || 'CreativeWork';
+        breadcrumbs = [
+          { name: 'Home', url: `${baseUrl}/` },
+          { name: 'Case Studies', url: `${baseUrl}/case-studies` },
+          { name: cs.shortTitle, url: `${baseUrl}${routePath}` },
+        ];
         articleMeta = {
           type: cs.jsonLdType || 'CreativeWork',
           headline: cs.title,
           imageUrl: cs.media.src,
           keywords: overrideKeywords,
+          featureList: cs.jsonLdType === 'SoftwareApplication' ? cs.deliverables : undefined,
+          applicationCategory: cs.jsonLdType === 'SoftwareApplication' ? 'BusinessApplication' : undefined,
+          operatingSystem: cs.jsonLdType === 'SoftwareApplication' ? 'Web, Android, iOS (PWA)' : undefined,
         };
       }
     } else if (route.page === 'blog-detail') {
@@ -236,6 +262,13 @@ export function SeoHead({ route }: SeoHeadProps) {
       : `${baseUrl}${routePath === '/' ? '' : routePath}`;
     const ogImage = overrideOgImage || pageConfig?.ogImage || siteSettings.defaultOgImage || '';
     const ogSafe = safeHref(ogImage);
+    const resolvedOgImage = ogSafe
+      ? ogSafe.startsWith('http')
+        ? ogSafe
+        : ogSafe.startsWith('/')
+          ? `${baseUrl}${ogSafe}`
+          : ''
+      : '';
     const resolvedRobotsIndex = overrideTitle ? robotsIndex : (pageConfig?.robotsIndex ?? robotsIndex);
     const resolvedRobotsFollow = pageConfig?.robotsFollow ?? robotsFollow;
 
@@ -254,13 +287,12 @@ export function SeoHead({ route }: SeoHeadProps) {
     upsertMeta('property', 'og:description', pageConfig?.ogDescription && !overrideDesc ? pageConfig.ogDescription : description);
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:site_name', siteSettings.siteName || PROFILE.fullName);
-    if (ogSafe && ogSafe.startsWith('http')) {
-      upsertMeta('property', 'og:image', ogSafe);
-    }
+    upsertMeta('property', 'og:image', resolvedOgImage);
 
-    upsertMeta('name', 'twitter:card', ogSafe ? 'summary_large_image' : 'summary');
+    upsertMeta('name', 'twitter:card', resolvedOgImage ? 'summary_large_image' : 'summary');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
+    upsertMeta('name', 'twitter:image', resolvedOgImage);
 
     // Search Console / Webmaster verification tags
     upsertMeta('name', 'google-site-verification', siteSettings.googleSiteVerification);
@@ -272,7 +304,7 @@ export function SeoHead({ route }: SeoHeadProps) {
     ensureGtmScript(siteSettings.gtmContainerId);
     ensureClarityScript(siteSettings.clarityProjectId);
 
-    // JSON-LD Entity, AEO, GEO, FAQ Graph
+    // JSON-LD Entity, AEO, GEO, Breadcrumb, SoftwareApplication & FAQ Graph
     const jsonLd = buildJsonLdGraph({
       settings: siteSettings,
       canonicalUrl,
@@ -282,6 +314,7 @@ export function SeoHead({ route }: SeoHeadProps) {
       directAnswer: overrideDirectAnswer || pageConfig?.directAnswer,
       entitySummary: overrideEntitySummary || pageConfig?.entitySummary,
       faqText: overrideFaqText || pageConfig?.faqText,
+      breadcrumbs,
       article: articleMeta,
     });
     upsertJsonLd('cms-jsonld-graph', jsonLd);
