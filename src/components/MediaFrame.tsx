@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { MediaAsset, SpecimenTheme } from '@/src/lib/site-content';
+import { resolveMediaUrl } from '@/src/lib/media-resolver';
 import { cn } from '@/src/lib/utils';
 
 interface MediaFrameProps {
@@ -245,10 +246,18 @@ export function MediaFrame({
   className,
 }: MediaFrameProps) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = media.src ? resolveMediaUrl(media.src, { width: 1200 }) : '';
+  const isContain = media.fit === 'contain';
 
   return (
     <figure className={cn('space-y-1.5', className)}>
-      <div className={cn('relative overflow-hidden border border-[#111111] bg-[#f4f4f5]', aspectClass)}>
+      <div
+        className={cn(
+          'relative overflow-hidden border border-[#111111] bg-[#f4f4f5]',
+          aspectClass,
+        )}
+        style={media.bgColor ? { backgroundColor: media.bgColor } : undefined}
+      >
         {showReticles && (
           <>
             <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 z-10 w-2 h-2 border-t border-l border-white/75 mix-blend-difference" />
@@ -258,13 +267,16 @@ export function MediaFrame({
           </>
         )}
 
-        {media.src && !failed ? (
+        {resolvedSrc && !failed ? (
           <img
-            src={media.src}
+            src={resolvedSrc}
             alt={media.alt}
             referrerPolicy="no-referrer"
             onError={() => setFailed(true)}
-            className="w-full h-full object-cover block media-gray-hover group-hover:scale-[1.02]"
+            className={cn(
+              'w-full h-full block media-gray-hover',
+              isContain ? 'object-contain' : 'object-cover group-hover:scale-[1.02]',
+            )}
           />
         ) : (
           <div className="w-full h-full media-gray-hover group-hover:scale-[1.02]">

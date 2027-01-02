@@ -376,7 +376,7 @@ export async function logoutAdminPassword(): Promise<void> {
 
 export async function uploadMediaToCloudinary(params: {
   dataUrl: string;
-  folder: 'portfolio' | 'case-studies' | 'blogs' | 'seo-og';
+  folder: 'portfolio' | 'case-studies' | 'blogs' | 'seo-og' | 'projects' | 'de-cpm' | 'profile';
   fileName: string;
 }): Promise<UploadMediaResult> {
   return apiJson<UploadMediaResult>('/api/media/upload', {

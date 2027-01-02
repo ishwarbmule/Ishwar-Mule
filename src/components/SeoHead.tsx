@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { PROFILE } from '@/src/lib/resume-data';
+import { resolveMediaUrl } from '@/src/lib/media-resolver';
 import { buildDocumentTitle, type RouteMatch } from '@/src/lib/router';
 import { useCms } from '@/src/lib/cms-context';
 import {
@@ -197,7 +198,8 @@ export function SeoHead({ route }: SeoHeadProps) {
         overrideDirectAnswer = cs.directAnswer || cs.summary;
         overrideEntitySummary = cs.entityNames || `${cs.client} · ${cs.categoryLabel}`;
         overrideFaqText = cs.faqText;
-        overrideOgImage = cs.media.src;
+        const resolvedCsImg = resolveMediaUrl(cs.media.src, { width: 1200 });
+        overrideOgImage = resolvedCsImg;
         robotsIndex = cs.robotsIndex !== false;
         pageType = cs.jsonLdType || 'CreativeWork';
         breadcrumbs = [
@@ -208,7 +210,7 @@ export function SeoHead({ route }: SeoHeadProps) {
         articleMeta = {
           type: cs.jsonLdType || 'CreativeWork',
           headline: cs.title,
-          imageUrl: cs.media.src,
+          imageUrl: resolvedCsImg,
           keywords: overrideKeywords,
           featureList: cs.jsonLdType === 'SoftwareApplication' ? cs.deliverables : undefined,
           applicationCategory: cs.jsonLdType === 'SoftwareApplication' ? 'BusinessApplication' : undefined,
@@ -220,6 +222,7 @@ export function SeoHead({ route }: SeoHeadProps) {
       routePath = `/blog/${encodeURIComponent(route.slug)}`;
       const post = blogPosts.find((p) => p.slug === route.slug);
       if (post) {
+        const resolvedPostImg = resolveMediaUrl(post.media.src, { width: 1200 });
         detailTitle = post.title;
         overrideTitle = post.seoTitle || `${post.title} | Blog | ${siteSettings.siteName}`;
         overrideDesc = post.seoDescription || post.directAnswer || post.excerpt;
@@ -228,14 +231,14 @@ export function SeoHead({ route }: SeoHeadProps) {
         overrideDirectAnswer = post.directAnswer || post.excerpt;
         overrideEntitySummary = post.entityNames || post.categoryLabel;
         overrideFaqText = post.faqText;
-        overrideOgImage = post.media.src;
+        overrideOgImage = resolvedPostImg;
         robotsIndex = post.robotsIndex !== false;
         pageType = post.jsonLdType || 'BlogPosting';
         articleMeta = {
           type: post.jsonLdType || 'BlogPosting',
           headline: post.title,
           datePublished: post.publishedDate,
-          imageUrl: post.media.src,
+          imageUrl: resolvedPostImg,
           keywords: overrideKeywords,
         };
       }

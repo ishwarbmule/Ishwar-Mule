@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { PROFILE } from '@/src/lib/resume-data';
+import { resolveMediaUrl } from '@/src/lib/media-resolver';
 import { useCms } from '@/src/lib/cms-context';
 import { parseFaqText } from '@/src/lib/seo-engine';
 import { MediaFrame } from '@/src/components/MediaFrame';
@@ -151,7 +152,7 @@ export function BlogDetailPage({ slug, onNavigate }: BlogDetailPageProps) {
               <div className="w-12 h-12 border border-[#111111] bg-white overflow-hidden shrink-0">
                 {!avatarFailed ? (
                   <img
-                    src={PROFILE.photoPath}
+                    src={resolveMediaUrl(PROFILE.photoPath, { width: 240 })}
                     alt={PROFILE.fullName}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}

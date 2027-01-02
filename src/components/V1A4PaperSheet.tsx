@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from '@/src/lib/media-resolver';
 import {
   ACHIEVEMENTS,
   CERTIFICATIONS,
@@ -61,7 +62,7 @@ export function V1A4PaperSheet({ mode = 'screen' }: V1A4PaperSheetProps) {
             <div className="p-2 flex items-center justify-center bg-[#fafafa] border-r border-[#111111]">
               <div className="w-[88px] h-[114px] border border-[#111111] bg-white p-0.5">
                 <img
-                  src="/assets/ishwar-portrait-print.jpg"
+                  src={resolveMediaUrl('/assets/ishwar-portrait-print.jpg', { width: 480 })}
                   alt="Ishwar B. Mule"
                   loading="eager"
                   decoding="sync"

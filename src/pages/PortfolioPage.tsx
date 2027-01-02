@@ -123,7 +123,7 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
                 }}
                 className="block"
               >
-                <MediaFrame media={cs.media} aspectClass="aspect-[16/9]" />
+                <MediaFrame media={cs.media} aspectClass={cs.media.fit === 'contain' ? 'aspect-[2/1]' : 'aspect-[16/9]'} />
               </a>
 
               <div className="flex-1 flex flex-col justify-between gap-4">
@@ -269,7 +269,7 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
                         }}
                         className="block"
                       >
-                        <MediaFrame media={linkedCs.media} aspectClass="aspect-[16/10]" />
+                        <MediaFrame media={linkedCs.media} aspectClass={linkedCs.media.fit === 'contain' ? 'aspect-[2/1]' : 'aspect-[16/10]'} />
                       </a>
                     )}
 

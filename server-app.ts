@@ -65,7 +65,15 @@ const ALLOWED_IMAGE_MIME = new Map<string, string>([
   ['image/gif', 'gif'],
   ['image/avif', 'avif'],
 ]);
-const ALLOWED_UPLOAD_FOLDERS = new Set(['portfolio', 'case-studies', 'blogs', 'seo-og']);
+const ALLOWED_UPLOAD_FOLDERS = new Set([
+  'portfolio',
+  'case-studies',
+  'blogs',
+  'seo-og',
+  'projects',
+  'de-cpm',
+  'profile',
+]);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 const LEAD_STATUSES = new Set(['new', 'contacted', 'qualified', 'proposal', 'won', 'lost', 'archived']);
@@ -130,12 +138,65 @@ function getSessionSecret(): Buffer {
   return EPHEMERAL_SESSION_SECRET;
 }
 
-function getCloudinaryConfig(): { cloudName: string; apiKey: string; apiSecret: string } | null {
+function getCloudinaryConfig(): {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+  rootFolder: string;
+} | null {
   const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
   const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
   const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
   if (!cloudName || !apiKey || !apiSecret) return null;
-  return { cloudName, apiKey, apiSecret };
+  const rootFolder =
+    (process.env.CLOUDINARY_FOLDER || 'domain-expansion')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9/_-]+/g, '-')
+      .replace(/^\/+|\/+$/g, '') || 'domain-expansion';
+  return { cloudName, apiKey, apiSecret, rootFolder };
+}
+
+function hasValidImageMagicBytes(buf: Buffer, mimeType: string): boolean {
+  if (buf.length < 12) return false;
+  if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mimeType === 'image/png') {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    );
+  }
+  if (mimeType === 'image/gif') {
+    const header = buf.subarray(0, 6).toString('ascii');
+    return header === 'GIF87a' || header === 'GIF89a';
+  }
+  if (mimeType === 'image/webp') {
+    return (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mimeType === 'image/avif') {
+    const ftyp = buf.subarray(4, 8).toString('ascii');
+    const brand = buf.subarray(8, 12).toString('ascii');
+    return ftyp === 'ftyp' && (brand === 'avif' || brand === 'avis' || brand === 'mif1');
+  }
+  return false;
+}
+
+function toOptimizedCloudinaryUrl(secureUrl: string): string {
+  const marker = '/image/upload/';
+  const idx = secureUrl.indexOf(marker);
+  if (idx === -1) return secureUrl;
+  return `${secureUrl.slice(0, idx + marker.length)}f_auto,q_auto/${secureUrl.slice(idx + marker.length)}`;
 }
 
 function stripCrlf(value: string): string {
@@ -1645,7 +1706,19 @@ export function createApiApp(): Express {
     }
   });
 
-  // ---- Protected Admin: Signed Cloudinary Upload ----
+  // ---- Protected Admin: Signed Cloudinary Upload & Status ----
+
+  app.get('/api/media/status', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    if (!requireAdmin(req, res)) return;
+    const cloudinary = getCloudinaryConfig();
+    res.json({
+      configured: cloudinary !== null,
+      cloudName: cloudinary?.cloudName || null,
+      rootFolder: cloudinary?.rootFolder || 'domain-expansion',
+      allowedFolders: Array.from(ALLOWED_UPLOAD_FOLDERS),
+    });
+  });
 
   app.post('/api/media/upload', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, 'media-upload', 25)) {
@@ -1683,9 +1756,13 @@ export function createApiApp(): Express {
       res.status(400).json({ error: 'Only JPEG, PNG, WebP, GIF, and AVIF images are allowed.' });
       return;
     }
-    const decodedBytes = Math.floor((base64Payload.length * 3) / 4);
-    if (decodedBytes <= 0 || decodedBytes > MAX_UPLOAD_BYTES) {
+    const decodedBuffer = Buffer.from(base64Payload, 'base64');
+    if (decodedBuffer.length <= 0 || decodedBuffer.length > MAX_UPLOAD_BYTES) {
       res.status(400).json({ error: 'Image must be smaller than 10 MB.' });
+      return;
+    }
+    if (!hasValidImageMagicBytes(decodedBuffer, mimeType)) {
+      res.status(400).json({ error: 'File contents do not match the declared image format.' });
       return;
     }
 
@@ -1697,7 +1774,7 @@ export function createApiApp(): Express {
         .replace(/^-+|-+$/g, '')
         .slice(0, 48) || 'asset';
     const publicId = `${baseName}-${Date.now().toString(36)}`;
-    const folder = `domain-expansion/${requestedFolder}`;
+    const folder = `${cloudinary.rootFolder}/${requestedFolder}`;
     const timestamp = Math.floor(Date.now() / 1000).toString();
 
     const signString = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
@@ -1736,7 +1813,8 @@ export function createApiApp(): Express {
       }
       res.json({
         ok: true,
-        url: result.secure_url,
+        url: toOptimizedCloudinaryUrl(result.secure_url),
+        rawUrl: result.secure_url,
         publicId: result.public_id || `${folder}/${publicId}`,
         width: result.width,
         height: result.height,

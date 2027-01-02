@@ -4,6 +4,7 @@ import { parseFaqText } from '@/src/lib/seo-engine';
 import { MediaFrame } from '@/src/components/MediaFrame';
 import { DeCpmCaseStudyDeepDive } from '@/src/components/DeCpmCaseStudyDeepDive';
 import { DE_CPM_ASSETS } from '@/src/lib/de-cpm-case-data';
+import { resolveMediaUrl } from '@/src/lib/media-resolver';
 
 interface CaseStudyDetailPageProps {
   slug: string;
@@ -132,7 +133,7 @@ export function CaseStudyDetailPage({ slug, onNavigate }: CaseStudyDetailPagePro
         </div>
       </header>
 
-      {/* Hero Visual (Live dashboard displays in crisp full color on DE-CPM) */}
+      {/* Hero Visual (Live dashboard displays in crisp full color on DE-CPM; real project screenshots render uncropped) */}
       <div className="group">
         {cs.slug === 'de-cpm' ? (
           <figure className="dwg-frame bg-[#0a0a0a] overflow-hidden">
@@ -149,9 +150,27 @@ export function CaseStudyDetailPage({ slug, onNavigate }: CaseStudyDetailPagePro
               </a>
             </div>
             <img
-              src={cs.media.src}
+              src={resolveMediaUrl(cs.media.src, { width: 1600 })}
               alt={cs.media.alt}
               className="w-full h-auto block"
+              decoding="async"
+            />
+            {cs.media.caption && (
+              <figcaption className="px-4 py-2.5 bg-white border-t border-[#111111] font-mono text-[10.5px] text-[#525252]">
+                {cs.media.caption}
+              </figcaption>
+            )}
+          </figure>
+        ) : cs.media.fit === 'contain' && cs.media.src ? (
+          <figure
+            className="dwg-frame overflow-hidden bg-white"
+            style={cs.media.bgColor ? { backgroundColor: cs.media.bgColor } : undefined}
+          >
+            <img
+              src={resolveMediaUrl(cs.media.src, { width: 1600 })}
+              alt={cs.media.alt}
+              referrerPolicy="no-referrer"
+              className="w-full h-auto block media-gray-hover"
               decoding="async"
             />
             {cs.media.caption && (

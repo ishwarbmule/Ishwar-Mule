@@ -15,6 +15,7 @@ import { FooterAboutBanner } from '@/src/components/FooterAboutBanner';
 import { SocialMediaGuides } from '@/src/components/brandkit/SocialMediaGuides';
 import { Button } from '@/src/components/ui/button';
 import { PROFILE } from '@/src/lib/resume-data';
+import { resolveMediaUrl } from '@/src/lib/media-resolver';
 import {
   ASPECT_RATIO_RULES,
   BANNED_WORDS,
@@ -591,7 +592,7 @@ export function BrandKitPage({ onNavigate }: BrandKitPageProps) {
                   <div className="group flex items-center gap-4 border border-[#d4d4d4] p-3 bg-[#fafafa]">
                     <div className="w-16 h-16 border border-[#111111] bg-white overflow-hidden shrink-0">
                       <img
-                        src={PROFILE.photoPath}
+                        src={resolveMediaUrl(PROFILE.photoPath, { width: 320 })}
                         alt={PROFILE.fullName}
                         className="media-gray-hover w-full h-full object-cover object-top"
                       />

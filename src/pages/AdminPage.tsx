@@ -46,6 +46,7 @@ import { AdminCaseStudiesTab } from '@/src/components/admin/AdminCaseStudiesTab'
 import { AdminBlogsTab } from '@/src/components/admin/AdminBlogsTab';
 import { AdminSeoTab } from '@/src/components/admin/AdminSeoTab';
 import { AdminLiveEditTab } from '@/src/components/admin/AdminLiveEditTab';
+import { getMediaManifestStats } from '@/src/lib/media-resolver';
 import { cn } from '@/src/lib/utils';
 
 type AdminTab = 'overview' | 'leads' | 'portfolio' | 'case-studies' | 'blogs' | 'seo' | 'live-edit';
@@ -636,11 +637,11 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
 
                     <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-slate-100">
                       <div>
-                        <div className="font-medium text-slate-900">Cloudinary Direct Upload</div>
+                        <div className="font-medium text-slate-900">Cloudinary Direct Upload &amp; CDN</div>
                         <div className="text-[11px] text-slate-500">
                           {cloudinaryConfigured
-                            ? 'Signed server-side uploads ready.'
-                            : 'Add CLOUDINARY_CLOUD_NAME, API_KEY, and API_SECRET in Secrets.'}
+                            ? `Signed server-side uploads ready. ${getMediaManifestStats().syncedCount} bundled assets synced.`
+                            : `Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Secrets, then run npm run media:sync (${getMediaManifestStats().syncedCount} bundled synced).`}
                         </div>
                       </div>
                       <CheckCircle2

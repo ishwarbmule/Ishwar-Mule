@@ -104,6 +104,8 @@ function mapCmsCaseStudy(doc: CaseStudyCmsRecord): MergedCaseStudy {
       src: doc.imageUrl || bundled?.media.src,
       alt: doc.imageAlt || bundled?.media.alt || doc.title,
       caption: bundled?.media.caption,
+      fit: !doc.imageUrl ? bundled?.media.fit : undefined,
+      bgColor: !doc.imageUrl ? bundled?.media.bgColor : undefined,
       specimenTheme: !doc.imageUrl ? bundled?.media.specimenTheme || 'workflow' : undefined,
       specimenCode: !doc.imageUrl ? bundled?.media.specimenCode || doc.code : undefined,
       specimenLabel: !doc.imageUrl ? bundled?.media.specimenLabel || doc.shortTitle : undefined,

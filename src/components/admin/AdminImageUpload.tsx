@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { Check, Copy, ImageIcon, Loader2, Trash2, UploadCloud } from 'lucide-react';
 import { uploadMediaToCloudinary } from '@/src/lib/cms-store';
+import { isCloudinaryUrl } from '@/src/lib/media-resolver';
 import { safeHref } from '@/src/lib/seo-engine';
 import { cn } from '@/src/lib/utils';
 
 interface AdminImageUploadProps {
   label: string;
-  folder: 'portfolio' | 'case-studies' | 'blogs' | 'seo-og';
+  folder: 'portfolio' | 'case-studies' | 'blogs' | 'seo-og' | 'projects' | 'de-cpm' | 'profile';
   value: string;
   onChange: (url: string) => void;
   cloudinaryConfigured?: boolean;
@@ -149,9 +150,16 @@ export function AdminImageUpload({
 
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 font-medium',
+                    isCloudinaryUrl(value) ? 'text-emerald-700' : 'text-slate-600',
+                  )}
+                >
                   <ImageIcon className="w-3.5 h-3.5" />
-                  Stored in Cloudinary ({folder})
+                  {isCloudinaryUrl(value)
+                    ? `Stored in Cloudinary (${folder})`
+                    : 'Local or external URL'}
                 </span>
                 {meta?.width && meta?.height && (
                   <span className="font-mono">{meta.width}x{meta.height}</span>

@@ -94,7 +94,7 @@ export function CaseStudiesPage({ onNavigate }: CaseStudiesPageProps) {
             }}
             className="p-5 border-b lg:border-b-0 lg:border-r border-[#111111] bg-[#fafafa] flex items-center"
           >
-            <MediaFrame media={lead.media} aspectClass="aspect-[16/10]" className="w-full" />
+            <MediaFrame media={lead.media} aspectClass={lead.media.fit === 'contain' ? 'aspect-[2/1]' : 'aspect-[16/10]'} className="w-full" />
           </a>
 
           <div className="p-6 md:p-7 flex flex-col justify-between gap-6">
@@ -177,7 +177,7 @@ export function CaseStudiesPage({ onNavigate }: CaseStudiesPageProps) {
                   }}
                   className="block"
                 >
-                  <MediaFrame media={cs.media} aspectClass="aspect-[16/9]" />
+                  <MediaFrame media={cs.media} aspectClass={cs.media.fit === 'contain' ? 'aspect-[2/1]' : 'aspect-[16/9]'} />
                 </a>
 
                 <div className="space-y-2">

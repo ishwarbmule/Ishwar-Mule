@@ -1,9 +1,3 @@
-import caseDmkErpImg from '@/src/assets/images/case_dmk_erp_1798638795880.jpg';
-import caseRajbariHotelImg from '@/src/assets/images/case_rajbari_hotel_1798638798306.jpg';
-import caseCarmaxxStudioImg from '@/src/assets/images/case_carmaxx_studio_1798638793963.jpg';
-import caseKartikiResinImg from '@/src/assets/images/case_kartiki_resin_1798638796467.jpg';
-import blogAiSearchGeoImg from '@/src/assets/images/blog_ai_search_geo_1798638796402.jpg';
-
 export type CaseStudyCategory = 'all' | 'software' | 'web' | 'growth';
 
 export type SpecimenTheme =
@@ -20,6 +14,8 @@ export interface MediaAsset {
   src?: string;
   alt: string;
   caption?: string;
+  fit?: 'cover' | 'contain';
+  bgColor?: string;
   specimenTheme?: SpecimenTheme;
   specimenCode?: string;
   specimenLabel?: string;
@@ -127,9 +123,11 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       'Connected directly with the live B2B wholesale store serving 4,700+ SKUs with 5-tier pricing.',
     ],
     media: {
-      src: caseDmkErpImg,
-      alt: 'Organized Indian wholesale distribution warehouse with inventory desk and live analytics screen',
-      caption: 'FIG. CS-01 · Wholesale warehouse operations powered by real-time ERP inventory sync',
+      src: '/assets/aistudio/DMK_Mart_ERP_Software_created_by_Ishwar_Mule_81f4f500.png',
+      alt: 'DMK Mart ERP Platform dashboard displaying month sales, receivables, payables, cash and bank balance, inventory value, GSTR-2B reconciliation, and payment due watchlist',
+      caption: 'FIG. CS-01 · Live DMK Mart ERP dashboard showing receivables, payables, GST reconciliation, and payment watchlist',
+      fit: 'contain',
+      bgColor: '#0b1220',
     },
   },
   {
@@ -243,11 +241,11 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       'Eliminated manual double-entry between storefront orders, tax invoicing, and warehouse dispatch.',
     ],
     media: {
-      alt: 'Architectural diagram specimen representing the 4,700+ SKU wholesale catalog and 5-tier ERP pricing sync',
-      caption: 'FIG. CS-03 · Wholesale catalog architecture and ERP pricing tier map',
-      specimenTheme: 'commerce',
-      specimenCode: 'DMK-B2B',
-      specimenLabel: '4,700+ SKU Wholesale Engine',
+      src: '/assets/aistudio/B2B_Ecommerce_website_created_by_Ishwar_Mule_f7f1f62c.png',
+      alt: 'DMK Mart B2B Wholesale Marketplace storefront featuring multi-department navigation, SKU search bar, brand directory, cart, and promotional banner',
+      caption: 'FIG. CS-03 · Live DMK Mart B2B wholesale marketplace storefront synced to the central ERP catalog',
+      fit: 'contain',
+      bgColor: '#ffffff',
     },
   },
   {
@@ -289,9 +287,11 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       'Delivered a calm, structured digital showcase matching the property character while simplifying inquiry paths.',
     ],
     media: {
-      src: caseRajbariHotelImg,
-      alt: 'Restored Indian heritage palace resort courtyard at twilight with warm lantern glow reflected in pool',
-      caption: 'FIG. CS-04 · Hospitality showcase framing stays, weddings, and architectural heritage',
+      src: '/assets/aistudio/the_rajbari_bawali_website_portfolio_by_ishwar_mule_b25a8e64.png',
+      alt: 'The Rajbari Bawali heritage palace resort website homepage with editorial hero typography, stay and wedding navigation, and inline room booking bar',
+      caption: 'FIG. CS-04 · Live homepage of The Rajbari Bawali heritage palace resort with direct booking bar',
+      fit: 'contain',
+      bgColor: '#26211c',
     },
   },
   {
@@ -333,9 +333,11 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       'Gave the studio a sharper technical presentation tailored for high-intent local search visitors.',
     ],
     media: {
-      src: caseCarmaxxStudioImg,
-      alt: 'Deep British racing green sports coupe inside a modern concrete automotive detailing bay',
-      caption: 'FIG. CS-05 · Automotive detailing studio service showcase and protection packages',
+      src: '/assets/aistudio/Camaxx_Studio_website_created_by_Ishwar_Mule_b9475f1a.png',
+      alt: 'CarMaxx Studio car detailing website homepage showcasing Garware-authorized PPF studio badge, 4.7 Google rating, Latur location, and booking CTAs',
+      caption: 'FIG. CS-05 · Live CarMaxx Studio detailing website with Garware PPF credentials and booking funnel',
+      fit: 'contain',
+      bgColor: '#121318',
     },
   },
   {
@@ -377,9 +379,11 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       'Replaced scattered manual catalog threads with a clean, self-contained digital storefront and workshop guide.',
     ],
     media: {
-      src: caseKartikiResinImg,
-      alt: 'Handcrafted teal, cobalt, and gold leaf epoxy resin art pieces arranged on a travertine table',
-      caption: 'FIG. CS-06 · Custom epoxy resin artwork catalog and studio workshop platform',
+      src: '/assets/aistudio/Eommerce_website_created_by_Ishwar_Mule_07ec44dd.png',
+      alt: 'Kartiki ResinArt Studio e-commerce website homepage presenting resin raw materials, pigments, moulds, order bag, and WhatsApp inquiry button',
+      caption: 'FIG. CS-06 · Live Kartiki ResinArt Studio e-commerce storefront with order bag and WhatsApp support',
+      fit: 'contain',
+      bgColor: '#fbf7f4',
     },
   },
   {
@@ -420,11 +424,11 @@ export const CASE_STUDIES: CaseStudyRecord[] = [
       'Modernized the public digital presence with clear navigation for partners, beneficiaries, and readers.',
     ],
     media: {
-      alt: 'Architectural diagram specimen representing institutional program pillars and trust navigation',
-      caption: 'FIG. CS-07 · Institutional program architecture and accessible grid layout',
-      specimenTheme: 'institutional',
-      specimenCode: 'RKM-FND',
-      specimenLabel: 'Institutional Impact Architecture',
+      src: '/assets/aistudio/The_RKM_Foundations_website_portfolio_created_by_Ishwar_Mule_e576599c.png',
+      alt: 'Raman Kant Munjal Foundation website homepage showing rural development impact report card, scholarships CTA, and accessible institutional layout',
+      caption: 'FIG. CS-07 · Live Raman Kant Munjal Foundation website featuring audited FY 2023-24 impact metrics',
+      fit: 'contain',
+      bgColor: '#f6f1e7',
     },
   },
   {
@@ -533,7 +537,7 @@ export const BLOG_POSTS: BlogPostRecord[] = [
     excerpt:
       'Practical notes from ranking 200+ keywords on page one and earning citations inside generative search across US, UK, and UAE B2B markets.',
     media: {
-      src: blogAiSearchGeoImg,
+      src: '/assets/blog-ai-search-geo.jpg',
       alt: 'Strategist desk with laptop displaying entity node graph, grid notebook, and fountain pen by window',
       caption: 'FIG. BLG-01 · Entity graph planning and structured answer architecture',
     },

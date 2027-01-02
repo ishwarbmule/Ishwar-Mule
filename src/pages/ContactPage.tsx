@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { PROFILE } from '@/src/lib/resume-data';
+import { resolveMediaUrl } from '@/src/lib/media-resolver';
 import { submitPublicLead } from '@/src/lib/cms-store';
 import { LiveText } from '@/src/components/LiveText';
 
@@ -125,7 +126,7 @@ export function ContactPage() {
           <div className="w-16 h-16 border border-[#111111] bg-white overflow-hidden">
             {!portraitFailed ? (
               <img
-                src={PROFILE.photoPath}
+                src={resolveMediaUrl(PROFILE.photoPath, { width: 320 })}
                 alt={PROFILE.fullName}
                 referrerPolicy="no-referrer"
                 onError={() => setPortraitFailed(true)}

@@ -1,3 +1,5 @@
+import { resolveMediaUrl } from './media-resolver';
+
 export type DeCpmDomainGroup =
   | 'survival-finance'
   | 'tax-compliance'
@@ -83,11 +85,11 @@ export interface DeCpmStoryChapter {
 }
 
 export const DE_CPM_ASSETS = {
-  heroDashboardUrl: '/assets/de-cpm/dashboard.jpg',
-  deckPdfUrl: '/assets/aistudio/DE-CPM-Presentation__3__263853bb.pdf',
+  heroDashboardUrl: resolveMediaUrl('/assets/de-cpm/dashboard.jpg', { width: 1600 }),
+  deckPdfUrl: resolveMediaUrl('/assets/aistudio/DE-CPM-Presentation__3__263853bb.pdf'),
   deckPdfFilename: 'DE-CPM-Demo-Pitch-Deck.pdf',
   deckSlideCount: 38,
-  linkedinPdfUrl: '/assets/DE-CPM-LinkedIn-Case-Study-Square.pdf',
+  linkedinPdfUrl: resolveMediaUrl('/assets/DE-CPM-LinkedIn-Case-Study-Square.pdf'),
   linkedinPdfFilename: 'DE-CPM-Case-Study-Square.pdf',
   linkedinPdfPages: 14,
   liveDemoUrl: 'https://cpm-software.vercel.app/',
@@ -861,7 +863,7 @@ const localDesktop = (
   caption: string,
 ): DeCpmScreenshot => ({
   file,
-  url: `/assets/de-cpm/${file}`,
+  url: resolveMediaUrl(`/assets/de-cpm/${file}`, { width: 1400 }),
   title,
   group,
   groupLabel,
@@ -871,7 +873,7 @@ const localDesktop = (
 
 const localMobile = (file: string, title: string, caption: string): DeCpmScreenshot => ({
   file,
-  url: `/assets/de-cpm/${file}`,
+  url: resolveMediaUrl(`/assets/de-cpm/${file}`, { width: 720 }),
   title,
   group: 'mobile',
   groupLabel: 'Mobile PWA',
